@@ -1,0 +1,27 @@
+name: deploy-original
+on:
+  push:
+    paths:
+      - orbitsend-original.zip
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract original zip unchanged
+        run: |
+          set -e
+          unzip -o orbitsend-original.zip
+          d=$(find . -maxdepth 2 -name index.html | head -1 | xargs dirname)
+          if [ "$d" != "." ]; then cp -a "$d"/. .; fi
+          grep -R -n "stillj046@gmail.com" --exclude=orbitsend-original.zip --exclude-dir=.git --exclude-dir=.github . | head -20
+          ls -la
+      - name: Commit extracted site
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git diff --cached --quiet || git commit -m "Deploy Orbit original"
+          git push
