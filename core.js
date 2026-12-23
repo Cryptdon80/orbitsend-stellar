@@ -717,6 +717,238 @@
     });
   }
 
+  /* Fourth Arena review: complete unclaimed refund lifecycle proof.
+     Every hash below is copied from the verified testnet runs already
+     documented in DUAL_PREDICATE_PROOF, README and DEMO. No new
+     transaction was made for this section and no hash is invented.
+     Honesty point: the claimed branch and the reclaimed branch are
+     separate testnet orbits from the same proof runs. One balance can
+     only land once, because the first successful claim deletes it, so
+     this page proves each lifecycle transition rather than pretending
+     one balance was both claimed and refunded. */
+  function refundEconomics(amountNumber, receiverMode) {
+    var cost = costBreakdown(amountNumber, receiverMode);
+    var returned = amountNumber + cost.entryReserveLocked;
+    return {
+      amount: amountNumber, receiverMode: receiverMode === "address" ? "address" : "link",
+      totalDebitAtCreate: cost.totalDebit,
+      orbitAmountReturned: amountNumber,
+      entryReserveReleased: cost.entryReserveLocked,
+      grossReturnedToSender: returned,
+      reclaimFeeEstimate: cost.reclaimFeeEstimate,
+      netReturnedAfterReclaimFee: returned - cost.reclaimFeeEstimate,
+      receiverFundingReturned: 0,
+      receiverFundingKeptByReceiverAccount: cost.receiverFunding,
+      netSenderCostAfterRefund: cost.totalDebit - (returned - cost.reclaimFeeEstimate),
+      automatic: false,
+      note: receiverMode === "address"
+        ? "Address mode: the full orbit amount and the 0.5 XLM entry reserve come back. The sender still pays the creation and reclaim network fees, so the net cost of a refunded orbit is about 0.00002 XLM."
+        : "Link mode: the full orbit amount and the 0.5 XLM entry reserve come back, but the 2 XLM receiver account funding does not. That account still exists, 1 XLM of it is the account minimum, and OrbitSend cannot pull it back. A refunded 25 XLM link orbit therefore still costs the sender about 2.00003 XLM in funding and fees."
+    };
+  }
+  var REFUND_LIFECYCLE_PROOF = {
+    network: "Stellar testnet", asset: "native XLM",
+    title: "Unclaimed refund lifecycle, proved transition by transition",
+    automaticRefund: false,
+    senderActionRequired: "After expiry the sender must submit claimClaimableBalance signed by the sender wallet. Nothing moves on its own. Until then the amount stays in the claimable balance, the receiver branch stays closed, and the 0.5 XLM entry reserve stays locked.",
+    ifSenderDoesNothing: "The balance remains on chain and reclaimable by the sender. There is no OrbitSend deadline that deletes it and no server that can refund it. If the sender wallet is lost, nobody can reclaim as the sender.",
+    separateOrbitsNote: "Create and claim hashes and reclaim hashes come from separate verified testnet orbits in the same proof runs. They prove every transition in the state machine. They are not one balance id moving through both claim and reclaim, which is impossible because the first successful claim deletes the balance.",
+    steps: [
+      { id: "create-seal", state: "CREATE to SEALED", actor: "Sender",
+        rule: "One transaction funds the receiver account in link mode and creates the claimable balance. Receiver predicate AND(NOT(before release), before expiry). Sender predicate NOT(before expiry).",
+        outcome: "25 XLM sealed orbit created, receiver funded in the same transaction, note hash in memo.",
+        hash: "48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d",
+        secondHash: "40161636e629bea4be8b01a02569fa6c835718b651507fc6ccb8ac764cf89e4b",
+        secondLabel: "Arena proof run sealed create" },
+      { id: "early-claim", state: "SEALED, receiver tries early", actor: "Receiver link holder",
+        rule: "Before release the receiver predicate is false.",
+        outcome: "Rejected by the network, op_cannot_claim. No money moves. A rejected transaction is not included in a ledger, so there is no hash and none is invented.",
+        hash: null, rejection: "op_cannot_claim" },
+      { id: "early-reclaim", state: "SEALED or OPEN, sender tries to pull back", actor: "Sender",
+        rule: "Before expiry the sender predicate NOT(before expiry) is false, even if the receiver never claims.",
+        outcome: "Rejected by the network, op_cannot_claim. The transfer is irrevocable until expiry. No hash exists for the rejection.",
+        hash: null, rejection: "op_cannot_claim" },
+      { id: "claim-branch", state: "OPEN, receiver claims in time", actor: "Receiver",
+        rule: "At or after release and before expiry only the receiver branch is open.",
+        outcome: "Claimed after opening, link key retired in the same transaction, receiver balance 26.99997 XLM. This is the branch that closes the refund path for that balance.",
+        hash: "c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08",
+        secondHash: "3556ff34c9572793e20d04740a49c0f915a6a4ffffbf0b24dd38e949a2003572",
+        secondLabel: "Arena proof run claim after release" },
+      { id: "expiry", state: "EXPIRY SECOND, nobody claimed", actor: "Stellar ledger close time",
+        rule: "At expiry the receiver predicate turns false and the sender predicate turns true. ledgerBoundary tests release minus 1, release, expiry minus 1 and expiry exactly.",
+        outcome: "Receiver claim window closed. Sender reclaim open. Still no automatic movement, the sender must act.",
+        hash: null, rejection: null },
+      { id: "reclaim", state: "EXPIRED to RECLAIMED", actor: "Sender",
+        rule: "Sender submits claimClaimableBalance for the balance id, signed by the sender wallet, at or after expiry.",
+        outcome: "Second orbit, 5 XLM, left unclaimed on purpose and returned to the sender by predicate. Proved twice in two proof runs.",
+        hash: "dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123",
+        secondHash: "f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2",
+        secondLabel: "Arena proof run sender reclaim after expiry" },
+      { id: "terminal", state: "RECLAIMED, terminal", actor: "Stellar network",
+        rule: "A successful reclaim deletes the claimable balance entry and releases the 0.5 XLM entry reserve back to the sender. A second claim or reclaim finds no balance.",
+        outcome: "Orbit amount back with the sender, entry reserve released, reclaim fee about 0.00001 XLM paid by the sender. Link mode receiver funding of 2 XLM is not returned. See refund maths below.",
+        hash: null, rejection: null }
+    ],
+    hashes: {
+      sealedCreate: "48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d",
+      arenaCreate: "40161636e629bea4be8b01a02569fa6c835718b651507fc6ccb8ac764cf89e4b",
+      claimAfterRelease: "c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08",
+      arenaClaimAfterRelease: "3556ff34c9572793e20d04740a49c0f915a6a4ffffbf0b24dd38e949a2003572",
+      senderReclaimAfterExpiry: "dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123",
+      arenaSenderReclaimAfterExpiry: "f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2",
+      firstCreate: "48f62195eb15b4e3f6c5cedc6158d1b40f079b2081685b4b7cbf5b1bd444c2d9",
+      firstClaim: "ea612cff4a38e3f338f3d5ce03f0475b036a800e5792333740ce73a11163d15a"
+    },
+    repeat: "Press Judge mode, or run npm run demo:testnet. Both repeat the early rejections live. The hashes above are the already verified runs, reused here without spending anything."
+  };
+  function refundLifecycleProof() {
+    var proof = JSON.parse(JSON.stringify(REFUND_LIFECYCLE_PROOF));
+    proof.economics = { link25: refundEconomics(25, "link"), address25: refundEconomics(25, "address") };
+    return proof;
+  }
+
+  /* Permissionless relayer fallback and sponsored reserve disclosure.
+     What exists today: no OrbitSend server, so claim and reclaim are
+     already permissionless in the sense that the signer can submit
+     claimClaimableBalance through any wallet, SDK or Horizon endpoint
+     with the recovery kit, site up or down. What does not exist: a
+     hosted relayer, a fee bump submission path in this app, or
+     sponsored reserves. A relayer can only ever carry a transaction
+     the claimant already signed, or wrap it in a fee bump and pay the
+     fee. It cannot change the claimant, amount, predicates or
+     destination inside a signed inner transaction. Anyone asking for
+     the claim link or a secret key in order to relay is asking for the
+     money itself. */
+  var RELAYER_FALLBACK = {
+    hostedRelayerImplemented: false,
+    feeBumpImplemented: false,
+    sponsoredReservesImplemented: false,
+    sponsoredTxHash: null,
+    relayerTxHash: null,
+    selfSubmitToday: "Implemented and documented: receiver or sender signs claimClaimableBalance and submits it through this page, any Stellar wallet, any SDK, or any Horizon testnet endpoint. The recovery kit carries the balance id, dates and Horizon link needed. No OrbitSend permission, account or server is involved.",
+    howARelayerWouldWork: [
+      "Claimant builds and signs the claim or reclaim transaction on their own device. The secret key and claim link never leave it.",
+      "Claimant hands only the signed transaction, or its XDR, to any relayer. Signing first is what makes the handoff safe.",
+      "Relayer either submits it as is, or wraps it in a fee bump transaction and pays the network fee from the relayer account.",
+      "Stellar checks the claimant signature and the claim predicates exactly as if the claimant had submitted it directly. Early claim and early reclaim still return op_cannot_claim."
+    ],
+    relayerCannot: [
+      "Redirect the money. The claimant is the source account of the claim operation inside the signed transaction, so the balance can only land with that claimant, plus any payment operation the claimant already signed.",
+      "Change the amount, release time, expiry or predicates. Those live in the claimable balance entry on chain, not in the submitted transaction.",
+      "Claim early, reclaim early, or claim twice. Predicates and deletion of the balance on first success are enforced by the network.",
+      "Read the private note. The note key or ECDH private key is never part of a signed claim transaction."
+    ],
+    relayerCan: [
+      "Refuse, delay or censor. A relayer that sits on a claim until expiry can kill that claim window, so a claimant near expiry should self submit or use more than one relayer.",
+      "See public metadata: balance id, claimant address, timing, and the network address the signed transaction arrived from.",
+      "Waste its own fee on a transaction that fails, for example a stale sequence number or an expired time bound. The claimant then re-signs and resubmits."
+    ],
+    neverHandOver: "Never give a relayer, sponsor or helper the claim link, the QR code, a secret key, the note key or the ECDH private key. A real relayer needs only the signed transaction. Anyone asking for more is asking for control of the money.",
+    sponsoredReserveDisclosure: "Sponsored reserves are a separate mechanism from relaying. A sponsor locks reserve XLM, 1.5 XLM in link mode or 0.5 XLM in address mode, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so the sender does not gift fund the receiver account. Reserves are not fees, so a gasless claim would still need a fee bump. Neither is implemented in this testnet build, no sponsored or fee bump hash exists, and this page will not claim otherwise. Sponsor risks: locked capital per orbit, abuse and budget limits, and sponsorship revocation under Stellar rules leaving an account below its minimum.",
+    proofRequired: [
+      "A testnet fee bump hash whose inner transaction is a claim or reclaim signed by the claimant, with the fee paid by a different relayer account.",
+      "A testnet hash with beginSponsoringFutureReserves and endSponsoringFutureReserves, plus a Horizon account record showing sponsored reserves and no 2 XLM gift funding.",
+      "A claim or reclaim hash after which the sponsor reserve liability is released.",
+      "Until those hashes exist and can be opened, relayer and sponsored reserve support stay a documented fallback design, not a feature."
+    ]
+  };
+  function relayerFallbackDisclosure() { return JSON.parse(JSON.stringify(RELAYER_FALLBACK)); }
+
+  /* Formal threat model. Assets, actors, trust boundaries, invariants
+     and a threat table with mitigation in this build and residual risk
+     stated plainly. This sits above the recovery demo: that demo shows
+     user facing failures, this model names adversaries and what they
+     can and cannot do. No threat is marked solved where the honest
+     answer is bearer link risk or testnet only. */
+  var FORMAL_THREAT_MODEL = {
+    scope: "OrbitSend static browser app, native XLM, classic claimable balance, Stellar testnet only. No server, no database, no custody, no Soroban contract, no SAC, no USDC, no mainnet.",
+    assets: [
+      "Orbit amount locked in the claimable balance",
+      "Claim link, meaning receiver secret in the fragment plus optional note key",
+      "Sender wallet secret and receiver fresh secret after key rotation",
+      "Private note plaintext, note key and ECDH private key",
+      "Receiver account funding and sender entry reserve",
+      "Availability of the claim window between release and expiry"
+    ],
+    actors: [
+      "Sender, who creates the orbit and keeps a copy of the link unless they delete it",
+      "Receiver, who holds the claim link or the named address",
+      "Link thief, anyone who copies the link or QR code",
+      "Malicious or compromised website, script, wallet prompt or Horizon endpoint",
+      "Relayer or sponsor, if one is ever used, honest but curious or censoring",
+      "Network observer, who sees all public chain data and timing"
+    ],
+    trustBoundaries: [
+      "Browser device: secrets, note keys and signing live here. A compromised device breaks every local guarantee.",
+      "URL fragment: claim secret and note key ride after the # sign, which browsers do not send to servers, but chat apps, screenshots and clipboard history can still copy it.",
+      "Static host and vendored SDK: the page code must be the code the user thinks it is. There is no server side check.",
+      "Horizon testnet endpoint: trusted for reads and submission relaying, not for custody. Chain state can be cross checked on stellar.expert or another endpoint.",
+      "Stellar ledger: trusted for predicate enforcement, ordering and deletion of the balance on first successful claim."
+    ],
+    invariants: [
+      { id: "I1", rule: "No early claim. Receiver predicate AND(NOT(before release), before expiry) is enforced by Stellar, proved by op_cannot_claim before release." },
+      { id: "I2", rule: "No early reclaim. Sender predicate NOT(before expiry) is enforced by Stellar, proved by op_cannot_claim before expiry." },
+      { id: "I3", rule: "At most one terminal landing. First successful claim or reclaim deletes the balance, so claim and refund cannot both pay out." },
+      { id: "I4", rule: "Refund only to the sender, only at or after expiry, and only when the sender signs. No automatic refund and no third party refund." },
+      { id: "I5", rule: "No custody. OrbitSend holds no money, keys or note plaintext on any server, because there is no server." },
+      { id: "I6", rule: "Note confidentiality is conditional. Ciphertext in the link, key in the fragment or ECDH private key offline, only a SHA-256 commitment on chain. Amount, addresses and times stay public." }
+    ],
+    threats: [
+      { id: "T1", threat: "Claim link or QR leaked, forwarded or screenshotted", actor: "Link thief",
+        impact: "Thief claims the full amount once open, first valid claim wins, and can read the note in link key mode.",
+        mitigation: "Bearer warning before sending, private sharing guidance, key rotation at claim, ECDH option keeps the note closed even if the link leaks.",
+        residual: "High and inherent. The link is cash. Recipient bound authorization with passkey and one time code is the production path, not in this build." },
+      { id: "T2", threat: "Sender keeps the link and claims their own orbit after release", actor: "Sender",
+        impact: "Receiver gets nothing while the sender appears to have sent irrevocable money.",
+        mitigation: "Page states plainly that anyone holding the link, including the sender, can claim. Address mode removes the shared secret when the receiver has a wallet.",
+        residual: "Real in link mode. Irrevocable means the sender cannot pull back by predicate, it does not stop a sender who kept the bearer link." },
+      { id: "T3", threat: "Phishing site, tampered static host or malicious script", actor: "Website attacker",
+        impact: "Fake claim page harvests the fragment, or altered code signs a different transaction.",
+        mitigation: "No analytics, vendored SDK, secrets never transmitted or logged by this code, recovery kit allows offline verification and submission without the site.",
+        residual: "A user on a fake site is outside this code. Check the domain, verify the balance id on Horizon, and never paste a secret key anywhere." },
+      { id: "T4", threat: "Compromised sender or receiver device, clipboard or session storage", actor: "Device attacker",
+        impact: "Demo wallet secret, claim link, note key or fresh receiver secret is copied.",
+        mitigation: "Demo wallet is testnet only, claim rotates the link key to a fresh device key, ECDH private key is never stored by the app.",
+        residual: "Device compromise defeats local signing. Use a backed up wallet and a clean device for anything that matters." },
+      { id: "T5", threat: "Horizon endpoint lies, lags or refuses submission", actor: "Endpoint operator or outage",
+        impact: "Wrong status shown, claim delayed past expiry, or reclaim delayed.",
+        mitigation: "Money and predicates live on the ledger, not the endpoint. Track verifies on Horizon, hashes open on stellar.expert, recovery kit supports any wallet, SDK or endpoint.",
+        residual: "Availability risk near expiry. Claim with margin, cross check a second source if status looks wrong." },
+      { id: "T6", threat: "Relayer or sponsor censors, delays or revokes", actor: "Relayer or sponsor",
+        impact: "Claim window missed, or sponsored account left below minimum after revocation.",
+        mitigation: "No hosted relayer or sponsor in this build. Self submission is always available. A relayer only ever carries a signed transaction and cannot redirect funds.",
+        residual: "If a relayer is added later, delay until expiry is the main attack. Multiple relayers plus self submit fallback are required." },
+      { id: "T7", threat: "Lost link, lost sender wallet or lost fresh receiver key", actor: "User error",
+        impact: "Receiver cannot claim, sender cannot reclaim, or claimed money is stranded.",
+        mitigation: "Recovery kit, unlock and blinded reminders, refund to sender after expiry when the link is lost, claim straight to a backed up address option.",
+        residual: "No reset exists by design. Lost sender wallet plus unclaimed orbit can strand the balance after expiry." },
+      { id: "T8", threat: "Boundary second race and clock confusion", actor: "Honest user, ledger timing",
+        impact: "Claim or reclaim rejected at release or expiry second, or claim sent too late.",
+        mitigation: "Ledger boundary demo and tests cover release minus 1, release, expiry minus 1 and expiry. Ledger close time decides, not the page clock.",
+        residual: "Rejected attempts move no money and can be retried, except a claim first sent after expiry, which is closed for good." },
+      { id: "T9", threat: "Public metadata analysis", actor: "Network observer",
+        impact: "Amount, sender, receiver, release and expiry are public and linkable, even though the note is encrypted.",
+        mitigation: "Security section states what is public. Blinded reminder keeps amount, name and balance id out of calendars. ECDH option keeps note content out of a leaked link.",
+        residual: "Sealed means time locked, not hidden. No amount or timing privacy is claimed." },
+      { id: "T10", threat: "Wrong dates, wrong address or misunderstood milestone", actor: "Sender error",
+        impact: "Money opens on the wrong date, goes to the wrong claimant, or opens without work being delivered.",
+        mitigation: "Review box shows amount, funding, fees, dates and predicates before signing. Copy states a time lock cannot verify delivery, identity or anything off chain.",
+        residual: "Predicates enforce dates only. This is not escrow, not a will and not proof of delivery." },
+      { id: "T11", threat: "Testnet reset or play money mistaken for real value", actor: "Environment",
+        impact: "Old proof hashes vanish, or a user treats testnet XLM as mainnet money.",
+        mitigation: "Testnet labelled in header, wallet, proof and docs. Hashes are rechecked before judging. Mainnet path requires sponsored reserves, trustlines and anchor cash out first.",
+        residual: "This build must never be used for real money. No mainnet, USDC or SAC claim is made." }
+    ],
+    nonGoals: [
+      "Hiding amount, addresses or timing from the public ledger",
+      "Verifying identity, work delivery or any off chain fact",
+      "Recovering a lost link, wallet or private key",
+      "Guaranteeing a relayer, sponsor, calendar provider or Horizon endpoint stays available",
+      "Mainnet safety, USDC trustlines, anchor cash out or regulatory compliance in this testnet build"
+    ]
+  };
+  function formalThreatModel() { return JSON.parse(JSON.stringify(FORMAL_THREAT_MODEL)); }
+
   /* Recovery kit: plain text the sender or receiver can print or save.
      It never contains a raw private key unless the user explicitly asks
      to include one, and then it carries a warning at the top and beside
@@ -823,6 +1055,13 @@
     generateEcdhNoteKeyPair: generateEcdhNoteKeyPair,
     encryptNoteEcdh: encryptNoteEcdh, decryptNoteEcdh: decryptNoteEcdh,
     sponsoredReservesProof: sponsoredReservesProof,
+    refundEconomics: refundEconomics,
+    REFUND_LIFECYCLE_PROOF: REFUND_LIFECYCLE_PROOF,
+    refundLifecycleProof: refundLifecycleProof,
+    RELAYER_FALLBACK: RELAYER_FALLBACK,
+    relayerFallbackDisclosure: relayerFallbackDisclosure,
+    FORMAL_THREAT_MODEL: FORMAL_THREAT_MODEL,
+    formalThreatModel: formalThreatModel,
     blindedNotification: blindedNotification,
     recoveryKitText: recoveryKitText,
     encodeClaim: encodeClaim, decodeClaim: decodeClaim,

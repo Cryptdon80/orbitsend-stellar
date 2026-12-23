@@ -314,3 +314,80 @@ mode not live verified in a browser after these changes, no demo video,
 Freighter path not live tested, no SAC, no USDC, no mainnet, no
 sponsored reserves transaction, no sent unlock or blinded notification.
 See CHANGELOG.md.
+
+## Fourth Arena review fixes, 2026-12-23
+
+Three fixes. No deploy, no submission, no new transaction, no funds
+spent. Existing verified testnet hashes reused exactly. Hamburger menu
+arrows kept, no bottom duplicate navigation, no em dash, modern SVG
+icons. Testnet native XLM only.
+
+1. Complete unclaimed refund lifecycle proof. The Proof section now has
+   a dedicated Refund proof card, reachable from the hamburger menu,
+   driven by `refundLifecycleProof()` and `refundEconomics()` in
+   `core.js` with a static fallback carrying the same hashes. Seven
+   transitions: CREATE to SEALED, early claim rejected, early reclaim
+   rejected, claim branch, expiry second, EXPIRED to RECLAIMED, and
+   terminal deletion with entry reserve release. Sealed create
+   https://stellar.expert/explorer/testnet/tx/48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d
+   Arena create
+   https://stellar.expert/explorer/testnet/tx/40161636e629bea4be8b01a02569fa6c835718b651507fc6ccb8ac764cf89e4b
+   Claim after release
+   https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08
+   Arena claim
+   https://stellar.expert/explorer/testnet/tx/3556ff34c9572793e20d04740a49c0f915a6a4ffffbf0b24dd38e949a2003572
+   Sender reclaim after expiry, proved twice:
+   https://stellar.expert/explorer/testnet/tx/dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123
+   https://stellar.expert/explorer/testnet/tx/f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2
+   Early claim and early reclaim were rejected with op_cannot_claim and
+   have no hash, because a rejected transaction is not included in a
+   ledger. Honest scope: claimed and reclaimed branches are separate
+   testnet orbits from the same proof runs, since one balance can only
+   land once. The refund is not automatic. After expiry the sender must
+   submit claimClaimableBalance signed by the sender wallet, and if the
+   sender does nothing the balance stays reclaimable with the 0.5 XLM
+   entry reserve locked. Refund maths: a 25 XLM link orbit returns
+   25 XLM plus 0.5 XLM reserve minus about 0.00001 XLM reclaim fee, but
+   the 2 XLM receiver funding is not returned, net cost about
+   2.00003 XLM. Address mode net cost is about 0.00002 XLM in fees.
+   Tests assert every lifecycle hash is one of the already verified
+   dual predicate hashes, so no hash can be invented here.
+2. Permissionless relayer fallback and sponsored reserve disclosure.
+   Security section card driven by `relayerFallbackDisclosure()`. What
+   works today is permissionless self submission: signer submits
+   claimClaimableBalance through this page, any wallet, any SDK or any
+   Horizon endpoint with the recovery kit, no OrbitSend server or
+   permission involved. A relayer design is disclosed, not claimed:
+   claimant signs first, hands over only the signed transaction,
+   relayer submits or fee bumps and pays the fee. A relayer cannot
+   redirect funds, change amount, dates or predicates, claim or reclaim
+   early, claim twice, or read the note. A relayer can refuse, delay or
+   censor, including until expiry, and can see public metadata. Never
+   hand a relayer the claim link, QR code, secret key, note key or ECDH
+   private key. Sponsored reserves stay separate and unimplemented:
+   sponsor would lock 1.5 XLM in link mode or 0.5 XLM in address mode,
+   reserves are not fees, a gasless claim would still need a fee bump,
+   and revocation and budget risks are stated. No hosted relayer, fee
+   bump or sponsored transaction hash exists. Proof standard is listed
+   before anyone may claim any of it.
+3. Formal threat model page section. New Threat model section,
+   reachable from the hamburger menu, driven by `formalThreatModel()`
+   in `core.js`. Scope, assets, actors, trust boundaries, six
+   invariants (no early claim, no early reclaim, at most one terminal
+   landing, refund only to sender after expiry when the sender signs,
+   no custody, conditional note confidentiality), an eleven row threat
+   table with actor, impact, mitigation in this build and residual
+   risk, plus non goals. Highest residual risks stated plainly: leaked
+   link is cash and first claim wins, sender who kept the link can
+   claim their own orbit after release in link mode, fake site or
+   compromised device sits outside this code, lost keys have no reset,
+   amount and timing stay public.
+
+Tests: 55/55 core tests pass. Screenshot:
+`screenshots/mobile-390-review98-4.png` at 390px.
+
+Still not done, honestly: no live deploy of this build, no submission,
+no hosted relayer, no fee bump path, no sponsored reserves transaction,
+no SAC, no USDC, no mainnet, no automatic refund. Judge mode and
+Freighter paths were not re-run live for this review, and no new
+testnet transaction was made.

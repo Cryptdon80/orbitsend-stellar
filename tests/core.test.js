@@ -362,6 +362,131 @@ t("third arena UI wired, dark orbit preserved, no em dash", () => {
   assert.equal(C.validateSend({ name: "Mama", amount: 5, windowId: "week" }).noteMode, "link");
 });
 
+t("refund lifecycle proof covers every transition with existing hashes only", () => {
+  const proof = C.refundLifecycleProof();
+  const dual = C.dualPredicateProof();
+  assert.equal(proof.network, "Stellar testnet"); assert.equal(proof.asset, "native XLM");
+  assert.equal(proof.automaticRefund, false);
+  assert.match(proof.senderActionRequired, /must submit claimClaimableBalance/);
+  assert.match(proof.ifSenderDoesNothing, /remains on chain/);
+  assert.match(proof.separateOrbitsNote, /separate verified testnet orbits/);
+  assert.match(proof.separateOrbitsNote, /first successful claim deletes/);
+  assert.deepEqual(proof.steps.map(s => s.id),
+    ["create-seal", "early-claim", "early-reclaim", "claim-branch", "expiry", "reclaim", "terminal"]);
+  proof.steps.forEach(s => {
+    ["state", "actor", "rule", "outcome"].forEach(k => assert.ok(s[k] && s[k].length > (k === "actor" ? 3 : 10), s.id + " " + k));
+    if (s.hash) assert.match(s.hash, /^[0-9a-f]{64}$/);
+    if (s.secondHash) assert.match(s.secondHash, /^[0-9a-f]{64}$/);
+  });
+  const byId = Object.fromEntries(proof.steps.map(s => [s.id, s]));
+  assert.equal(byId["early-claim"].hash, null); assert.equal(byId["early-claim"].rejection, "op_cannot_claim");
+  assert.equal(byId["early-reclaim"].hash, null); assert.equal(byId["early-reclaim"].rejection, "op_cannot_claim");
+  assert.equal(byId.expiry.hash, null);
+  assert.equal(byId.reclaim.hash, "dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123");
+  assert.equal(byId.reclaim.secondHash, "f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2");
+  /* No invented hashes: every lifecycle hash is one of the already
+     verified dual predicate proof hashes, and they agree exactly. */
+  assert.deepEqual(proof.hashes, dual.hashes);
+  const known = new Set(Object.values(dual.hashes));
+  proof.steps.forEach(s => { if (s.hash) assert.ok(known.has(s.hash), s.id); if (s.secondHash) assert.ok(known.has(s.secondHash), s.id); });
+  assert.doesNotMatch(JSON.stringify(proof), /—/);
+});
+t("refund economics show funding is not returned in link mode", () => {
+  const link = C.refundEconomics(25, "link");
+  assert.ok(Math.abs(link.totalDebitAtCreate - 27.50002) < 1e-9);
+  assert.equal(link.orbitAmountReturned, 25); assert.equal(link.entryReserveReleased, 0.5);
+  assert.equal(link.receiverFundingReturned, 0); assert.equal(link.receiverFundingKeptByReceiverAccount, 2);
+  assert.ok(Math.abs(link.netReturnedAfterReclaimFee - 25.49999) < 1e-9);
+  assert.ok(Math.abs(link.netSenderCostAfterRefund - 2.00003) < 1e-9);
+  assert.equal(link.automatic, false);
+  const addr = C.refundEconomics(25, "address");
+  assert.ok(Math.abs(addr.totalDebitAtCreate - 25.50001) < 1e-9);
+  assert.ok(Math.abs(addr.netSenderCostAfterRefund - 0.00002) < 1e-9);
+  assert.match(link.note, /does not/); assert.match(addr.note, /full orbit amount/);
+});
+t("relayer fallback disclosure claims no hosted relayer, fee bump or sponsor", () => {
+  const r = C.relayerFallbackDisclosure();
+  assert.equal(r.hostedRelayerImplemented, false);
+  assert.equal(r.feeBumpImplemented, false);
+  assert.equal(r.sponsoredReservesImplemented, false);
+  assert.equal(r.sponsoredTxHash, null); assert.equal(r.relayerTxHash, null);
+  assert.match(r.selfSubmitToday, /any Stellar wallet, any SDK, or any Horizon/);
+  assert.match(r.howARelayerWouldWork.join(" "), /signs the claim or reclaim transaction/);
+  assert.match(r.howARelayerWouldWork.join(" "), /fee bump/);
+  assert.match(r.relayerCannot.join(" "), /Redirect the money/);
+  assert.match(r.relayerCannot.join(" "), /op_cannot_claim|claim early/);
+  assert.match(r.relayerCan.join(" "), /censor/);
+  assert.match(r.relayerCan.join(" "), /until expiry/);
+  assert.match(r.neverHandOver, /Never give a relayer/);
+  assert.match(r.neverHandOver, /claim link/);
+  assert.match(r.sponsoredReserveDisclosure, /1\.5 XLM/);
+  assert.match(r.sponsoredReserveDisclosure, /beginSponsoringFutureReserves/);
+  assert.match(r.sponsoredReserveDisclosure, /revocation/);
+  assert.match(r.proofRequired.join(" "), /fee bump hash/);
+  assert.match(r.proofRequired.join(" "), /not a feature/);
+  assert.doesNotMatch(JSON.stringify(r), /—/);
+});
+t("formal threat model names assets actors invariants and residual risk", () => {
+  const m = C.formalThreatModel();
+  assert.match(m.scope, /testnet only/); assert.match(m.scope, /No server, no database, no custody/);
+  assert.ok(m.assets.length >= 5); assert.ok(m.actors.length >= 5); assert.ok(m.trustBoundaries.length >= 5);
+  assert.deepEqual(m.invariants.map(i => i.id), ["I1", "I2", "I3", "I4", "I5", "I6"]);
+  assert.match(m.invariants[0].rule, /No early claim/);
+  assert.match(m.invariants[1].rule, /No early reclaim/);
+  assert.match(m.invariants[3].rule, /No automatic refund/);
+  assert.equal(m.threats.length, 11);
+  m.threats.forEach((x, i) => {
+    assert.equal(x.id, "T" + (i + 1));
+    ["threat", "actor", "impact", "mitigation", "residual"].forEach(k =>
+      assert.ok(x[k] && x[k].length > (k === "actor" ? 3 : 15), x.id + " " + k));
+  });
+  const text = JSON.stringify(m);
+  assert.match(text, /first valid claim wins/);
+  assert.match(text, /sender who kept the bearer link|Sender keeps the link/);
+  assert.match(text, /fake site|Phishing/);
+  assert.match(text, /censors, delays or revokes/);
+  assert.match(text, /No reset exists/);
+  assert.match(text, /time locked, not hidden/);
+  assert.ok(m.nonGoals.length >= 5);
+  assert.doesNotMatch(text, /—/);
+});
+t("fourth arena UI wired, menu arrows kept, no bottom duplicate nav", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const core = fs.readFileSync(path.join(__dirname, "..", "core.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+  ["refund-proof", "refundLifecycleOut", "relayerFallback", "relayerOut",
+   "threat-model", "threatModelOut", "threatTable"]
+    .forEach(id => assert.ok(html.includes('id="' + id + '"'), id));
+  assert.match(html, /Unclaimed refund lifecycle proof/);
+  assert.match(html, /refund is not automatic/);
+  assert.match(html, /Permissionless relayer fallback, sponsored reserves disclosed/);
+  assert.match(html, /No hosted relayer/);
+  assert.match(html, /Formal threat model/);
+  assert.match(html, /Residual risk stated/);
+  ["dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123",
+   "f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2",
+   "48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d",
+   "c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08"]
+    .forEach(h => assert.ok(html.includes(h), h));
+  assert.match(app, /refundLifecycleProof/); assert.match(app, /relayerFallbackDisclosure/);
+  assert.match(app, /formalThreatModel/);
+  assert.match(css, /\.lifecycle li::before/); assert.match(css, /\.threat-row/);
+  assert.match(css, /--bg:#05050a/);
+  /* Hamburger menu: every entry keeps its modern SVG arrow. */
+  const menu = html.slice(html.indexOf('id="menu"'), html.indexOf("</div>", html.indexOf('id="menu"')));
+  const menuLinks = menu.match(/<a href="#[^"]+">/g) || [];
+  const menuArrows = menu.match(/class="menu-arrow"/g) || [];
+  assert.equal(menuLinks.length, 9);
+  assert.equal(menuArrows.length, menuLinks.length);
+  assert.match(menu, /href="#refund-proof"><span>Refund proof<\/span>/);
+  assert.match(menu, /href="#threat-model"><span>Threat model<\/span>/);
+  /* No bottom duplicate navigation anywhere. */
+  assert.doesNotMatch(html + css, /bottom-nav|bottomNav|tab-bar|tabbar|mobile-nav/i);
+  assert.doesNotMatch(html, /<nav[^>]*class="[^"]*bottom/i);
+  assert.doesNotMatch(html + app + core, /—/);
+});
+
 (async () => {
   const sealed = await C.encryptNote("Vesting tranche 3 of 6, Mama Ìbàdàn", "salt-123");
   n++; console.log("ok note encrypts to AES-GCM ciphertext without plaintext");

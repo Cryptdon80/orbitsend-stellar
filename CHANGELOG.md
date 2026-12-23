@@ -1,5 +1,46 @@
 # OrbitSend evolution log
 
+## 2026-12-23, fourth Arena review fixes
+
+Three fixes. No deploy, no submission, no new transaction, no funds
+spent. Existing verified hashes reused exactly, hamburger arrows kept,
+no bottom duplicate navigation, no em dash.
+
+1. Complete unclaimed refund lifecycle proof in the Proof section and
+   refundLifecycleProof() plus refundEconomics() in core.js. Seven
+   transitions from CREATE to SEALED through early claim and early
+   reclaim rejected op_cannot_claim with no invented hash, claim branch
+   c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08,
+   expiry second, sender reclaim after expiry proved twice
+   dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123 and
+   f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2,
+   then terminal deletion and entry reserve release. Claimed and
+   reclaimed branches are separate orbits from the same proof runs,
+   stated on the page. Refund is not automatic, sender must sign after
+   expiry. Link mode 2 XLM receiver funding is not returned, net cost
+   of a refunded 25 XLM link orbit about 2.00003 XLM.
+2. Permissionless relayer fallback and sponsored reserve disclosure in
+   the Security section and relayerFallbackDisclosure() in core.js.
+   Self submission through any wallet, SDK or Horizon endpoint works
+   today with the recovery kit. Hosted relayer, fee bump and sponsored
+   reserves are disclosed as design only, with what a relayer cannot
+   do, censorship and delay risk, never hand over link or keys, sponsor
+   lock maths, revocation risk and the hash based proof standard. No
+   relayer or sponsored hash exists and none is claimed.
+3. Formal threat model section and formalThreatModel() in core.js.
+   Assets, actors, trust boundaries, six invariants, eleven threats
+   with mitigation and residual risk, and non goals. Bearer link,
+   sender keeping the link, phishing, device compromise, Horizon
+   availability, relayer censorship, lost keys, boundary races, public
+   metadata, sender error and testnet reset all named.
+
+Tests: 55/55 core tests pass. Screenshot
+screenshots/mobile-390-review98-4.png at 390px.
+
+Open blockers: live deploy of this build, submission, hosted relayer
+or fee bump or sponsored reserves proof if ever scoped, SAC or USDC or
+mainnet work, Judge mode and Freighter live re-verification.
+
 ## 2026-12-23, third Arena review fixes
 
 Four fixes. No deploy, no submission, no new on chain claim. Existing
