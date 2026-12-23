@@ -5,7 +5,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let senderKp = null, freighter = null, currentClaim = null;
 let orbit = { state: "ready", label: "" };
-let activeExpiry = null, activeRelease = 0, activeLink = "", category = "support";
+let activeExpiry = null, activeRelease = 0, activeLink = "", category = "vesting";
+/* Last orbit created in this tab, for the sender recovery kit. The note
+   key is never stored on its own: it exists only inside activeLink, in
+   the URL fragment. It is never logged, never sent to a server, and
+   never written to local or session storage. */
+let lastCreated = null, currentNoteKey = "";
 const senderAddress = () => freighter ? freighter.address : senderKp ? senderKp.publicKey() : null;
 
 function toast(msg) {
@@ -91,7 +96,7 @@ C.WINDOWS.forEach(w => {
 /* Purpose presets */
 C.PRESETS.forEach(p => {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "preset"; b.textContent = p.label; b.dataset.id = p.id;
+  b.type = "button"; b.className = "preset" + (p.id === category ? " on" : ""); b.textContent = p.label; b.dataset.id = p.id;
   b.addEventListener("click", () => {
     category = p.id;
     $("releaseId").value = p.releaseId; $("windowId").value = p.windowId;
@@ -169,8 +174,13 @@ function renderOrbits() {
       `<span>${esc(o.category || "support")} · ${esc(C.stateLabel(state))} · opens ${o.r ? new Date(o.r * 1000).toLocaleString() : "now"} · expires ${new Date(o.e * 1000).toLocaleString()}</span>` +
       `<span class="mono break">balance ${esc(o.b)}</span></div>` +
       `<span class="entry-links"><a class="mono" target="_blank" rel="noopener" href="${C.explorerTx(o.createTx)}">create tx</a>` +
-      `<a class="mono" target="_blank" rel="noopener" href="${C.horizonBalance(o.b)}">verify</a></span></div>`;
+      `<a class="mono" target="_blank" rel="noopener" href="${C.horizonBalance(o.b)}">verify</a>` +
+      `<button class="mono kit-btn" type="button" data-kit="${esc(o.b)}">recovery kit</button></span></div>`;
   }).join("");
+  document.querySelectorAll("[data-kit]").forEach(btn => btn.addEventListener("click", () => {
+    const meta = loadOrbits().find(o => o.b === btn.dataset.kit);
+    if (meta) downloadKit(meta, { role: "sender" });
+  }));
 }
 $("orbitSearch").addEventListener("input", renderOrbits);
 $("orbitFilter").addEventListener("change", renderOrbits);
@@ -300,12 +310,15 @@ function updateReview() {
   const plan = C.predicatePlan(v.releaseAt, v.expiryAt);
   box.innerHTML =
     `<p class="review-title">Review before you sign</p>` +
-    `<div class="review-row"><span>Receiver gets</span><strong>${cost.receiverGets.toLocaleString()} XLM</strong></div>` +
-    (cost.receiverFunding ? `<div class="review-row"><span>Includes new account funding</span><span>${cost.receiverFunding} XLM</span></div>` : "") +
-    `<div class="review-row"><span>Entry reserve locked, released later</span><span>${cost.entryReserveLocked} XLM</span></div>` +
-    `<div class="review-row"><span>Estimated network fees</span><span>${cost.estimatedFees.toFixed(5)} XLM</span></div>` +
-    `<div class="review-row total"><span>Total debit from your wallet</span><strong>${cost.totalDebit.toLocaleString(undefined, { maximumFractionDigits: 5 })} XLM</strong></div>` +
-    `<p class="note">Opens ${v.releaseAt ? new Date(v.releaseAt * 1000).toLocaleString() : "now"} · expires ${new Date(v.expiryAt * 1000).toLocaleString()} · receiver predicate ${esc(plan.receiver)} · sender reclaim ${esc(plan.sender)}.</p>`;
+    `<div class="review-row"><span>Scheduled amount in orbit</span><strong>${cost.amount.toLocaleString()} XLM</strong></div>` +
+    (cost.receiverFunding ? `<div class="review-row"><span>New receiver account funding (1 XLM account minimum stays locked, 1 XLM buffer)</span><span>${cost.receiverFunding} XLM</span></div>` : `<div class="review-row"><span>Account funding</span><span>none, receiver has an account</span></div>`) +
+    `<div class="review-row"><span>Entry reserve locked from you, released back on claim or reclaim</span><span>${cost.entryReserveLocked} XLM</span></div>` +
+    `<div class="review-row"><span>Creation network fees, paid by you</span><span>${cost.estimatedFees.toFixed(5)} XLM</span></div>` +
+    `<div class="review-row total"><span>Total debit from your wallet now</span><strong>${cost.totalDebit.toLocaleString(undefined, { maximumFractionDigits: 5 })} XLM</strong></div>` +
+    `<div class="review-row"><span>Claim fee later, paid by ${esc(cost.claimFeePayer)}</span><span>about ${cost.claimFeeEstimate.toFixed(5)} XLM</span></div>` +
+    `<div class="review-row"><span>Receiver balance after claiming, before any payment out</span><span>about ${cost.receiverNetAfterClaimFee.toLocaleString(undefined, { maximumFractionDigits: 5 })} XLM</span></div>` +
+    `<p class="note">The claim is not gasless. ${v.receiverMode === "address" ? "The receiver pays the claim fee from their own account." : "You pre funded the claim fee inside the 2 XLM account funding."} Sponsored reserves, where a sponsor covers these reserves on mainnet instead, are not implemented in this testnet build.</p>` +
+    `<p class="note">Scheduled irrevocable transfer: you cannot pull it back before expiry, the receiver cannot claim before it opens. Opens ${v.releaseAt ? new Date(v.releaseAt * 1000).toLocaleString() : "now"} · expires ${new Date(v.expiryAt * 1000).toLocaleString()} · receiver predicate ${esc(plan.receiver)} · sender reclaim ${esc(plan.sender)}.</p>`;
 }
 ["recvName", "amount", "windowId", "releaseId", "releaseAt", "expiryAt", "sealedNote", "receiverMode", "receiverAddress"]
   .forEach(id => { $(id).addEventListener("input", updateReview); $(id).addEventListener("change", updateReview); });
@@ -317,8 +330,14 @@ async function createOrbit(v) {
   if (!from) throw new Error("Connect a wallet first.");
   const receiver = v.receiverMode === "address" ? null : S.Keypair.random();
   const receiverKey = receiver ? receiver.publicKey() : v.receiverAddress;
+  /* Private note: AES-GCM encrypted in this browser under a fresh random
+     key. Ciphertext goes in the claim payload and saved metadata. The key
+     goes only into the claim link fragment (k= after the #). It is never
+     logged, stored, or sent anywhere. Only the SHA-256 commitment of
+     note, salt and receiver goes on chain as the memo hash. */
   const salt = v.note ? randomSalt() : "";
   const hash = v.note ? await sha256Hex(C.commitmentInput(v.note, salt, receiverKey)) : null;
+  const sealed = v.note ? await C.encryptNote(v.note, salt) : null;
   const receiverPredicate = v.releaseAt
     ? S.Claimant.predicateAnd(S.Claimant.predicateNot(S.Claimant.predicateBeforeAbsoluteTime(String(v.releaseAt))), S.Claimant.predicateBeforeAbsoluteTime(String(v.expiryAt)))
     : S.Claimant.predicateBeforeAbsoluteTime(String(v.expiryAt));
@@ -342,18 +361,20 @@ async function createOrbit(v) {
     else await new Promise(r => setTimeout(r, 1500));
   }
   if (!balanceId) throw new Error("Transaction landed but balance id not indexed yet. Check the explorer link in Proof.");
-  const payload = { b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, note: v.note, salt, hash, from, category: v.category };
+  const payload = { b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, enc: sealed ? sealed.enc : null, hash, from, category: v.category };
   if (receiver) payload.s = receiver.secret(); else payload.to = receiverKey;
-  const link = location.origin + location.pathname + "#claim=" + C.encodeClaim(payload);
-  saveOrbit({ b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, category: v.category, from, createTx: res.hash, at: Date.now() });
+  const link = C.buildClaimLink(location.origin + location.pathname, payload, sealed ? sealed.key : "");
+  const meta = { b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, category: v.category, from, to: receiver ? "" : receiverKey, createTx: res.hash, enc: payload.enc, hash, at: Date.now() };
+  saveOrbit(meta);
   ledgerAdd("create", "Orbit created, " + v.amount + " XLM for " + v.name, res.hash, "balance " + balanceId.slice(0, 10) + "...");
-  return { payload, link, hash: res.hash, balanceId, receiverKey };
+  return { payload, link, hash: res.hash, balanceId, receiverKey, meta };
 }
 function showLink(result, v) {
+  lastCreated = result;
   $("linkCard").hidden = false;
   $("linkName").textContent = v.name;
   $("claimLink").textContent = result.link;
-  $("openLink").href = "#claim=" + C.encodeClaim(result.payload);
+  $("openLink").href = result.link.slice(result.link.indexOf("#"));
   $("createTxLink").href = C.explorerTx(result.hash);
   $("whatsLink").href = "https://wa.me/?text=" + encodeURIComponent("I sent you " + v.amount + " XLM on OrbitSend. " + (v.releaseAt ? "It opens " + new Date(v.releaseAt * 1000).toLocaleString() + ". " : "") + "Claim it here, keep this link private: " + result.link);
   activeExpiry = v.expiryAt; activeRelease = v.releaseAt; activeLink = result.link;
@@ -390,6 +411,57 @@ $("copyLink").addEventListener("click", async () => {
   catch { toast("Select and copy the link above"); }
 });
 
+/* Recovery kit: downloadable or printable plain text. No raw private key
+   by default. Including one needs an explicit tick plus a confirm, and
+   the kit itself carries the warning. */
+function downloadKit(meta, options) {
+  const text = C.recoveryKitText(meta, options);
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "orbitsend-recovery-kit-" + (options.role || "sender") + ".txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("Recovery kit downloaded. Store it privately");
+}
+function printKit(meta, options) {
+  const text = C.recoveryKitText(meta, options);
+  const w = window.open("", "_blank");
+  if (!w) { downloadKit(meta, options); return; }
+  w.document.write("<title>OrbitSend recovery kit</title><pre style=\"font:14px/1.6 ui-monospace,monospace;white-space:pre-wrap;padding:24px\">" + esc(text) + "</pre>");
+  w.document.close(); w.focus(); w.print();
+}
+function kitOptions(role, meta, claimLink, secret, includeBoxId) {
+  const include = includeBoxId && $(includeBoxId) && $(includeBoxId).checked;
+  if (include && secret) {
+    if (!confirm("Include the raw private key in the recovery kit? Anyone who reads the file controls the money. Only do this for an offline backup you control.")) return null;
+    return { role, claimLink, includeSecret: true, secret };
+  }
+  return { role, claimLink };
+}
+$("senderKitBtn").addEventListener("click", () => {
+  if (!lastCreated) { toast("Create an orbit first, then download its kit"); return; }
+  const opts = kitOptions("sender", lastCreated.meta, lastCreated.link, lastCreated.payload.s, "kitIncludeSecret");
+  if (opts) downloadKit(lastCreated.meta, opts);
+});
+$("senderKitPrint").addEventListener("click", () => {
+  if (!lastCreated) { toast("Create an orbit first, then print its kit"); return; }
+  const opts = kitOptions("sender", lastCreated.meta, lastCreated.link, lastCreated.payload.s, "kitIncludeSecret");
+  if (opts) printKit(lastCreated.meta, opts);
+});
+$("receiverKitBtn").addEventListener("click", () => {
+  if (!currentClaim) { toast("Open a claim link first, then download its kit"); return; }
+  const meta = { b: currentClaim.b, n: currentClaim.n, a: currentClaim.a, e: currentClaim.e, r: currentClaim.r, category: currentClaim.category, from: currentClaim.from, to: currentClaim.to || "" };
+  const opts = kitOptions("receiver", meta, location.href, currentClaim.s, "claimKitIncludeSecret");
+  if (opts) downloadKit(meta, opts);
+});
+$("receiverKitPrint").addEventListener("click", () => {
+  if (!currentClaim) { toast("Open a claim link first, then print its kit"); return; }
+  const meta = { b: currentClaim.b, n: currentClaim.n, a: currentClaim.a, e: currentClaim.e, r: currentClaim.r, category: currentClaim.category, from: currentClaim.from, to: currentClaim.to || "" };
+  const opts = kitOptions("receiver", meta, location.href, currentClaim.s, "claimKitIncludeSecret");
+  if (opts) printKit(meta, opts);
+});
+
 function resultCodes(e) {
   return e && e.response && e.response.data && e.response.data.extras && e.response.data.extras.result_codes;
 }
@@ -401,11 +473,14 @@ function friendly(e) {
 
 /* Claim side */
 async function loadClaimFromHash() {
-  const m = location.hash.match(/claim=([A-Za-z0-9_-]+)/);
-  if (!m) return;
-  const p = C.decodeClaim(m[1]);
-  if (!p) { $("claimBody").textContent = "This claim link is damaged. Ask the sender to copy it again in full."; return; }
+  const parsed = C.parseClaimFragment(location.hash);
+  if (!parsed) return;
+  const p = parsed.payload;
+  if (!p) { $("claimBody").textContent = "This claim link is damaged. Ask the sender to copy it again in full, including everything after the # sign."; return; }
   currentClaim = p;
+  /* Note key: fragment only, held in memory for this page view. Never
+     logged, stored, or sent. This page loads no analytics. */
+  currentNoteKey = parsed.noteKey || "";
   activeExpiry = p.e; activeRelease = p.r || 0; activeLink = location.href;
   drawQr($("qrPattern"), location.href);
   $("dashLinkState").textContent = "Claim link loaded for " + (p.n || "the receiver") + ".";
@@ -425,19 +500,40 @@ async function loadClaimFromHash() {
     }
     const j = await r.json();
     const state = C.orbitState(Date.now() / 1000, p.e, false, p.r || 0);
-    let noteProof = "";
-    if (p.note && p.hash) {
-      const receiverKey = p.s ? S.Keypair.fromSecret(p.s).publicKey() : p.to;
-      const check = await sha256Hex(C.commitmentInput(p.note, p.salt || "", receiverKey));
-      const legacy = p.salt ? null : await sha256Hex(p.note + "|" + receiverKey);
-      noteProof = (check === p.hash || legacy === p.hash)
-        ? " Note verified against the on chain hash."
-        : " Note does not match the on chain hash, treat it with care.";
+    /* Private note: decrypt locally with the fragment key. Missing or
+       wrong key, or tampered ciphertext, shows a locked note. The money
+       claim does not depend on the note key. Legacy links with a plain
+       note still display, labelled as legacy. */
+    const noteBox = $("claimNote");
+    if (p.enc) {
+      try {
+        const opened = await C.decryptNote(p.enc, currentNoteKey);
+        let proof = "";
+        if (p.hash) {
+          const receiverKey = p.s ? S.Keypair.fromSecret(p.s).publicKey() : p.to;
+          const check = await sha256Hex(C.commitmentInput(opened.note, opened.salt, receiverKey));
+          proof = check === p.hash
+            ? " Verified against the SHA-256 hash committed on chain."
+            : " Warning: this note does not match the on chain hash, treat it with care.";
+        }
+        noteBox.hidden = false;
+        noteBox.textContent = "Private note, decrypted on this device: " + opened.note + "." + proof;
+      } catch (e) {
+        noteBox.hidden = false;
+        noteBox.textContent = currentNoteKey
+          ? "Private note is locked. The key in this link does not open it, or the note was tampered with. Ask the sender to resend the full link. You can still claim the money."
+          : "Private note is locked. This link is missing its note key (the k= part after the # sign), so the note cannot be read here or anywhere else. Ask the sender to resend the full link. You can still claim the money.";
+      }
+    } else if (p.note) {
+      noteBox.hidden = false;
+      noteBox.textContent = "Sealed note (legacy link, not encrypted): " + p.note + ".";
+    } else {
+      noteBox.hidden = true;
+      noteBox.textContent = "";
     }
     $("claimChip").textContent = C.stateLabel(state) + (state === "sealed" ? ", opens " + new Date(p.r * 1000).toLocaleString() : "");
     $("claimBody").textContent = "On chain now: " + j.amount + " XLM, sponsored by " + C.shortKey(j.sponsor || p.from || "") +
-      ". " + (p.note ? "Sealed note: " + p.note + "." : "No sealed note.") + noteProof +
-      " Amounts and times are public, the note stayed in this link.";
+      ". Amounts, addresses and times are public. The private note is encrypted, only its hash is on chain, and it decrypts only on this device.";
     const canClaim = state === "orbiting" && (p.s || (p.to && senderAddress() === p.to));
     $("claimBtn").disabled = !canClaim;
     if (p.to && senderAddress() !== p.to) $("claimBody").textContent += " This orbit is locked to address " + C.shortKey(p.to) + ". Connect that wallet to claim.";
@@ -605,7 +701,7 @@ $("judgeBtn").addEventListener("click", async () => {
         if (left <= -2) { clearInterval(iv); resolve(); }
       }, 1000);
     });
-    location.hash = "claim=" + C.encodeClaim(first.payload);
+    location.hash = first.link.slice(first.link.indexOf("#") + 1);
     await loadClaimFromHash();
     const out = await claimCurrent();
     judgeLog("Claimed after opening. Link key retired, fresh device key issued below in Claim.", out.res.hash);

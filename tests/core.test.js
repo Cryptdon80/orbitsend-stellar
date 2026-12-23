@@ -71,9 +71,11 @@ t("time capsule UI wired", () => {
   assert.match(html,/id="releaseId"/); assert.match(html,/id="sealedNote"/);
   assert.match(app,/predicateAnd/); assert.match(app,/Memo\.hash/);
 });
-t("presets cover birthday rent school creator", () => {
+t("presets cover vesting savings milestone birthday rent school", () => {
   const ids = C.PRESETS.map(p => p.id);
-  ["birthday","rent","school","creator","support"].forEach(id => assert.ok(ids.includes(id), id));
+  ["vesting","savings","milestone","birthday","rent","school","support"].forEach(id => assert.ok(ids.includes(id), id));
+  const labels = C.PRESETS.map(p => p.label).join(" ");
+  assert.match(labels, /Micro vesting/); assert.match(labels, /Savings lock/); assert.match(labels, /Milestone payout/);
 });
 t("cost breakdown shows full debit", () => {
   const c = C.costBreakdown(25, "link");
@@ -128,4 +130,94 @@ t("master prompt UI wired", () => {
   assert.match(html, /Send now\. <span class="hl">Arrive when it matters\.<\/span>/);
   assert.doesNotMatch(html, /not a scannable QR/);
 });
-console.log(n + "/" + n + " core tests pass");
+t("fee breakdown is honest about claim fee and sponsored reserves", () => {
+  const link = C.costBreakdown(25, "link");
+  assert.equal(link.accountMinimum, 1);
+  assert.ok(Math.abs(link.claimFeeEstimate - 0.00002) < 1e-12);
+  assert.match(link.claimFeePayer, /receiver account/);
+  assert.ok(Math.abs(link.receiverNetAfterClaimFee - 26.99998) < 1e-9);
+  assert.equal(link.sponsoredReservesImplemented, false);
+  const addr = C.costBreakdown(25, "address");
+  assert.ok(Math.abs(addr.claimFeeEstimate - 0.00001) < 1e-12);
+  const text = C.feeExplanation("link").join(" ");
+  assert.match(text, /not gasless/); assert.match(text, /Sponsored reserves/);
+  assert.match(text, /Not implemented/); assert.match(text, /0\.5 XLM/);
+  assert.match(C.feeExplanation("address").join(" "), /not gasless/);
+});
+t("positioning copy is scheduled irrevocable transfer, no estate claims", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.match(html, /scheduled irrevocable transfer/i);
+  assert.match(html, /Micro vesting/); assert.match(html, /savings locks/i); assert.match(html, /milestone payouts/i);
+  assert.match(html, /not a will, inheritance or estate tool/i);
+  assert.match(html, /cannot verify delivery of work/i);
+  assert.doesNotMatch(html, /inheritance plan|estate planning|pass on your wealth/i);
+});
+t("recovery kit contents and no secret by default", () => {
+  const meta = { n: "Mama", a: "25", b: "0000abc", e: 1893456000, r: 1893370000, category: "vesting", from: "GSENDER", createTx: "deadbeef" };
+  const kit = C.recoveryKitText(meta, { role: "sender", claimLink: "https://example.test/#claim=tok&k=key" });
+  assert.match(kit, /0000abc/); assert.match(kit, /bearer link/);
+  assert.match(kit, /stellar\.expert\/explorer\/testnet\/tx\/deadbeef/);
+  assert.match(kit, /horizon-testnet\.stellar\.org\/claimable_balances\/0000abc/);
+  assert.match(kit, /If the link is lost/); assert.match(kit, /sender reclaims/);
+  assert.match(kit, /If the OrbitSend site is down/); assert.match(kit, /claimClaimableBalance/);
+  assert.match(kit, /No raw private key is printed/);
+  assert.doesNotMatch(kit, /SSECRETKEY/);
+  const withSecret = C.recoveryKitText(meta, { role: "receiver", claimLink: "https://example.test/#claim=tok", includeSecret: true, secret: "SSECRETKEY" });
+  assert.match(withSecret, /WARNING: you chose to include a raw private key/);
+  assert.match(withSecret, /SSECRETKEY/);
+  const noLink = C.recoveryKitText(meta, { role: "sender" });
+  assert.match(noLink, /No claim link in this kit/);
+});
+t("note key only in fragment, no analytics, kit UI wired", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  assert.doesNotMatch(html + app, /gtag|googletagmanager|plausible|mixpanel|segment\.io|analytics\.js/i);
+  assert.match(app, /encryptNote/); assert.match(app, /decryptNote/);
+  assert.match(app, /buildClaimLink/); assert.match(app, /parseClaimFragment/);
+  assert.doesNotMatch(app, /localStorage\.setItem\([^)]*(noteKey|sealed\.key)/);
+  assert.doesNotMatch(app, /console\.(log|info|warn|error)\([^)]*(noteKey|sealed\.key|currentNoteKey)/);
+  assert.doesNotMatch(app, /note: v\.note, salt/);
+  ["claimNote","senderKitBtn","senderKitPrint","receiverKitBtn","receiverKitPrint","kitIncludeSecret","claimKitIncludeSecret"].forEach(id =>
+    assert.ok(html.includes('id="' + id + '"'), id));
+  assert.match(html, /not gasless/); assert.match(html, /Sponsored reserves are the mainnet path/);
+  assert.match(html, /Private note is locked|locked note|note stays locked/);
+});
+t("claim link fragment carries ciphertext payload plus separate key", () => {
+  const payload = { b: "abc", s: "SSECRET", a: "25", e: 123, enc: { v: 1, alg: "AES-GCM", iv: "iviv", ct: "ctct" }, hash: "ff" };
+  const link = C.buildClaimLink("https://example.test/", payload, "NOTEKEY123");
+  assert.match(link, /#claim=[A-Za-z0-9_-]+&k=NOTEKEY123$/);
+  const parsed = C.parseClaimFragment(link.slice(link.indexOf("#")));
+  assert.equal(parsed.noteKey, "NOTEKEY123");
+  assert.deepEqual(parsed.payload, payload);
+  assert.equal(C.parseClaimFragment("#claim=" + C.encodeClaim(payload)).noteKey, "");
+  assert.equal(C.parseClaimFragment("#send"), null);
+});
+
+(async () => {
+  const sealed = await C.encryptNote("Vesting tranche 3 of 6, Mama Ìbàdàn", "salt-123");
+  n++; console.log("ok note encrypts to AES-GCM ciphertext without plaintext");
+  assert.equal(sealed.enc.alg, "AES-GCM");
+  assert.ok(!sealed.enc.ct.includes("Vesting"));
+  assert.equal(sealed.key.length, 43);
+  const opened = await C.decryptNote(sealed.enc, sealed.key);
+  assert.equal(opened.note, "Vesting tranche 3 of 6, Mama Ìbàdàn");
+  assert.equal(opened.salt, "salt-123");
+  n++; console.log("ok note decrypts with fragment key");
+  const rejects = async (enc, key) => {
+    try { await C.decryptNote(enc, key); return false; } catch (e) { return true; }
+  };
+  assert.equal(await rejects(sealed.enc, ""), true, "missing key");
+  assert.equal(await rejects(sealed.enc, "A".repeat(43)), true, "wrong key");
+  assert.equal(await rejects(sealed.enc, "short"), true, "damaged key");
+  n++; console.log("ok missing wrong and damaged note keys rejected");
+  const tamperedCt = { ...sealed.enc, ct: sealed.enc.ct.slice(0, -2) + "AA" };
+  const tamperedIv = { ...sealed.enc, iv: sealed.enc.iv.slice(0, -2) + "AA" };
+  assert.equal(await rejects(tamperedCt, sealed.key), true, "tampered ciphertext");
+  assert.equal(await rejects(tamperedIv, sealed.key), true, "tampered iv");
+  n++; console.log("ok tampered note ciphertext and iv rejected");
+  const again = await C.encryptNote("Vesting tranche 3 of 6, Mama Ìbàdàn", "salt-123");
+  assert.notEqual(again.key, sealed.key);
+  assert.notEqual(again.enc.ct, sealed.enc.ct);
+  n++; console.log("ok each note gets a fresh random key and iv");
+  console.log(n + "/" + n + " core tests pass");
+})().catch(e => { console.error(e); process.exit(1); });

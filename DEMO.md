@@ -1,7 +1,8 @@
 # OrbitSend demo, under 2 minutes
 
-0:00 Problem. Send money today, it should arrive when it matters. Birthday,
-     rent, school fees. Normal transfers arrive now or not at all.
+0:00 Problem. Scheduled money today is trust or a custodian. OrbitSend is a
+     scheduled irrevocable transfer: micro vesting, savings locks, milestone
+     payouts, rent and school fees on the due date.
 0:10 Judge mode. One button. Demo wallet funded by Friendbot, testnet.
 0:20 Sealed orbit created: 25 XLM, opens in 2 minutes, expires in 5. One
      transaction funds the receiver account and creates the claimable
@@ -16,8 +17,10 @@
 1:20 Second orbit left unclaimed, reclaimed by sender after expiry.
 1:35 Proof. Open create, claim and reclaim hashes on stellar.expert.
      Track verify shows predicates to anyone.
-1:50 Close. No server, no custody. Testnet only. Mainnet path: sponsored
-     reserves, USDC trustlines, anchor cash out.
+1:50 Close. Show the review box fees and the recovery kit download. Private
+     note is encrypted, key only in the link fragment. No server, no custody,
+     no analytics. Testnet only, claim is not gasless. Mainnet path:
+     sponsored reserves, USDC trustlines, anchor cash out.
 
 Backup proof, verified 2026-12-23, recheck before judging, testnet resets:
 - Sealed create: https://stellar.expert/explorer/testnet/tx/48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d

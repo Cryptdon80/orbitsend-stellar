@@ -1,18 +1,25 @@
 # OrbitSend
 
-Send now. Arrive when it matters. OrbitSend seals XLM in a Stellar claimable
-balance until the moment you choose: birthday gifts, rent, school fees,
-creator payouts. The receiver claims with one link, no wallet needed first.
-Nobody claims before expiry, the sender reclaims. Stellar enforces every
-rule with claim predicates. There is no OrbitSend server holding funds.
+Send now. Arrive when it matters. OrbitSend is a scheduled irrevocable
+transfer: XLM sealed in a Stellar claimable balance until the date you
+choose. Micro vesting tranches, savings locks, milestone payouts, birthday,
+rent and school fees on the due date. The sender cannot pull it back before
+expiry and the receiver cannot claim before release. The receiver claims
+with one link, no wallet needed first. Nobody claims, the sender reclaims
+after expiry. Stellar enforces every rule with claim predicates. There is
+no OrbitSend server holding funds. A time lock enforces dates only: it
+cannot verify work delivery or identity, and this is not a will, inheritance
+or estate tool.
 
 Built for Stellar Hacks: Full Orbit on DoraHacks, deadline 29 Dec 2026.
 
 ## Who it is for
 
-Family support and remittance where the receiver has no wallet, no seed phrase,
-and no reason to install one before money arrives. The sender needs only a
-link to share privately, on WhatsApp or any chat.
+Anyone paying on a schedule without a custodian: a founder vesting small
+tranches to a contributor, a saver locking money away from themselves until
+a goal date, a client releasing a milestone payout on the agreed date, or
+family support where the receiver has no wallet and no seed phrase. Each
+tranche or milestone is its own orbit with its own release and expiry.
 
 ## How it works
 
@@ -40,7 +47,7 @@ Real proof run, `npm run demo:testnet`:
 ```bash
 npm install
 npm start          # serves http://localhost:4176
-npm test           # 25 core tests
+npm test           # 35 core tests
 npm run demo:testnet   # sealed judge flow, about 2 minutes. Prints hashes
 ```
 
@@ -71,6 +78,9 @@ reclaims a second unclaimed orbit after expiry. Every hash lands in Proof.
   secret sits in the URL fragment, which browsers do not send to servers, but
   anyone holding the link can claim. The UI says this plainly. Production path:
   passkey smart account plus one time code.
+- The claim is not gasless. Link mode pre funds the claim fee inside the
+  2 XLM receiver account funding. Sponsored reserves are the mainnet path
+  and are not implemented in this testnet build.
 - Demo wallet secret lives in session storage for the tab only. Never paste a
   real secret key into any website, including this one. It never asks.
 
@@ -88,7 +98,7 @@ reclaims a second unclaimed orbit after expiry. Every hash lands in Proof.
 MIT. Stellar SDK bundle in `vendor/` keeps its own licence file beside it.
 
 ## Time capsule orbits
-Choose when it opens. Stellar enforces release, expiry and sender reclaim with claim predicates in one transaction. Optional sealed note: note text stays in the private claim link, only its SHA-256 hash is stored on chain as memo.
+Choose when it opens. Stellar enforces release, expiry and sender reclaim with claim predicates in one transaction. Optional private note: AES-GCM encrypted in the sender browser under a fresh random key, ciphertext in the claim payload, key only in the URL fragment, only its SHA-256 hash commitment stored on chain as memo.
 
 
 ## Master prompt build, 2026-12-23
@@ -108,8 +118,12 @@ no backend, no custody, Horizon testnet only:
   Stellar address. At claim, the link key is retired in the same
   transaction (master weight 0, fresh device signer), or funds move
   straight to the receiver own address.
-- Sealed note with salt: SHA-256(note|salt|receiver) memo hash on chain,
-  note stays in the link fragment, claim page verifies the hash.
+- Private note with salt: SHA-256(note|salt|receiver) memo hash on chain,
+  note AES-GCM encrypted client side, ciphertext in the link payload and
+  saved metadata, key only in the link fragment (k= after #), claim page
+  decrypts locally and verifies the hash. Wrong or missing key shows a
+  locked note. The key is never logged, stored, or sent to a server, and
+  the claim page loads no analytics.
 - My Orbits dashboard with search, state filters, total in orbit and
   Horizon refresh. Metadata only, claim secrets never stored.
 - Public Track verify for any balance id, predicates shown raw.
@@ -131,3 +145,50 @@ after expiry. Mainnet path: sponsored reserves, USDC trustlines, anchor
 cash out, recipient bound authorization. Freighter path is implemented
 against the extension API but was not live tested in this sandbox, the
 demo wallet path is the verified judge route.
+
+## Arena review fixes, 2026-12-23
+
+Four fixes from top model review, implemented and unit tested (35/35):
+
+1. Note encryption key fragment. `core.js` `encryptNote` and `decryptNote`
+   use WebCrypto AES-GCM with a fresh random 256 bit key and 12 byte IV per
+   note. Plaintext is JSON of note plus salt. The claim link is
+   `#claim=<payload>&k=<key>`: ciphertext inside the payload, key only in
+   the fragment. Saved My Orbits metadata holds ciphertext, never the key
+   or plaintext. The memo hash commitment is unchanged, so the claim page
+   rechecks SHA-256(note|salt|receiver) after local decryption. Missing or
+   wrong key, or tampered ciphertext or IV, shows an honest locked note and
+   the money claim still works. Legacy plaintext note links still display,
+   labelled legacy.
+2. Sponsored reserve fee explanation. The review box and Security section
+   now break down the 2 XLM receiver funding (1 XLM account minimum stays
+   locked, 1 XLM buffer), the 0.5 XLM entry reserve locked from the sender
+   and released back on claim or reclaim, base fees per operation, total
+   debit, who pays the claim fee in each mode, receiver net after claim
+   fee, and the reclaim fee. The claim is stated as not gasless. Sponsored
+   reserves are documented as the mainnet path, not implemented on testnet.
+3. Positioning. Copy and presets now lead with micro vesting, savings lock
+   and milestone payout, plus birthday, rent and school fees, in scheduled
+   irrevocable transfer language. No inheritance or estate claims. The page
+   states plainly that a time lock cannot verify work delivery.
+4. Recovery kit. Sender and receiver can download or print a plain text kit
+   from the link card, claim card, or My Orbits: balance id, release and
+   expiry dates, explorer and Horizon links, the claim link with a bearer
+   warning where available, lost link equals sender reclaim after expiry,
+   backup guidance for the full fragment including the note key, and open
+   claim or reclaim instructions if the site is down. No raw private key is
+   included by default. Including one needs an explicit tick plus confirm
+   and the kit carries a warning at the top and beside the key.
+
+
+Fresh proof run after these fixes, 2026-12-23, `npm run demo:testnet`:
+note encrypted AES-GCM locally, decrypt verified, tamper rejected, key not
+printed. Sealed create https://stellar.expert/explorer/testnet/tx/40161636e629bea4be8b01a02569fa6c835718b651507fc6ccb8ac764cf89e4b
+Early claim and early reclaim both rejected, op_cannot_claim. Claim after
+release with link key retired https://stellar.expert/explorer/testnet/tx/3556ff34c9572793e20d04740a49c0f915a6a4ffffbf0b24dd38e949a2003572
+Receiver balance 26.99997 XLM, fresh signer weight 1, link key weight 0.
+Unclaimed orbit reclaimed after expiry https://stellar.expert/explorer/testnet/tx/f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2
+
+Still not done, honestly: no live deploy, no DoraHacks submission, Judge
+mode not live verified in a browser after these changes, no demo video,
+Freighter path not live tested. See CHANGELOG.md.

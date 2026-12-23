@@ -6,6 +6,7 @@
    Prints hashes only, never secrets. Takes about 2 minutes. */
 const S = require("@stellar/stellar-sdk");
 const crypto = require("crypto");
+const C = require("../core.js");
 const server = new S.Horizon.Server("https://horizon-testnet.stellar.org");
 const fund = async k => {
   const r = await fetch("https://friendbot.stellar.org/?addr=" + k);
@@ -43,6 +44,17 @@ async function findBalance(receiverKey, sponsor, amount) {
   const release = now + 75, expiry = now + 600, expiry2 = now + 100;
   const note = "Judge mode sealed orbit", salt = crypto.randomBytes(16).toString("hex");
   const hash = crypto.createHash("sha256").update(note + "|" + salt + "|" + receiver.publicKey()).digest("hex");
+  /* Private note encryption, same code path as the browser. The key is
+     generated here, used to verify decrypt and tamper rejection locally,
+     and never printed or sent anywhere. Only the hash goes on chain. */
+  const sealed = await C.encryptNote(note, salt);
+  const opened = await C.decryptNote(sealed.enc, sealed.key);
+  let tamperRejected = false;
+  try { await C.decryptNote({ ...sealed.enc, ct: sealed.enc.ct.slice(0, -2) + "AA" }, sealed.key); }
+  catch (e) { tamperRejected = true; }
+  console.log("note encrypted AES-GCM, ciphertext bytes", sealed.enc.ct.length,
+    "decrypt ok", opened.note === note && opened.salt === salt,
+    "tamper rejected", tamperRejected, "key not printed");
 
   const create = await submit(sender, [
     S.Operation.createAccount({ destination: receiver.publicKey(), startingBalance: "2" }),
@@ -103,7 +115,8 @@ async function findBalance(receiverKey, sponsor, amount) {
     balanceId, createTx: create.hash, claimTx: claim.hash,
     secondBalanceId: balanceId2, secondCreateTx: create2.hash, reclaimTx: reclaim.hash,
     receiverBalanceXlm: bal, receiverSignersAfterRotation: signers,
-    noteHash: hash,
+    noteHash: hash, noteCiphertext: sealed.enc, noteDecryptVerified: opened.note === note,
+    noteTamperRejected: tamperRejected,
     createExplorer: "https://stellar.expert/explorer/testnet/tx/" + create.hash,
     claimExplorer: "https://stellar.expert/explorer/testnet/tx/" + claim.hash,
     reclaimExplorer: "https://stellar.expert/explorer/testnet/tx/" + reclaim.hash

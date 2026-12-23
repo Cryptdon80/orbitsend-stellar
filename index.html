@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OrbitSend. Send now. Arrive when it matters.</title>
-<meta name="description" content="OrbitSend seals XLM in a Stellar claimable balance until the right moment. Receiver claims with one link, no wallet needed first. Nobody claims, sender reclaims. Stellar enforces the rules, no server holds the money.">
+<meta name="description" content="OrbitSend is a scheduled irrevocable transfer on Stellar. Micro vesting, savings locks and milestone payouts sealed in a claimable balance until the date you choose. Receiver claims with one link, no wallet needed first. Nobody claims, sender reclaims after expiry.">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="styles.css">
 <script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -39,7 +39,7 @@
     <div class="hero-copy">
       <p class="proof-pill"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span id="ledgerPill">Connecting to Horizon testnet</span></p>
       <h1>Send now. <span class="hl">Arrive when it matters.</span></h1>
-      <p class="lede">Send money today. Keep it sealed until the right moment. Let Stellar enforce when it opens. Birthday gifts, rent, school fees, creator payouts. They claim with one link, no wallet needed first. Nobody claims, it comes back to you. No OrbitSend server holds your money.</p>
+      <p class="lede">A scheduled irrevocable transfer. Send money today, sealed until the date you choose, and Stellar enforces when it opens. Micro vesting tranches, savings locks, milestone payouts, rent and school fees on the due date. You cannot pull it back early. They cannot claim early. Nobody claims, it returns to you after expiry. No OrbitSend server holds your money.</p>
       <p class="typing" aria-label="Money waits in orbit until they claim it."><span id="typingPhrase" aria-hidden="true"></span><span class="caret" aria-hidden="true"></span></p>
       <div class="hero-cta">
         <a class="btn primary" href="#send">Send money<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
@@ -48,10 +48,11 @@
       </div>
       <p class="no-signin">No sign in to look around. Connect a demo wallet or Freighter only when you are ready to send.</p>
       <ul class="checks">
-        <li>Receiver needs no wallet or seed phrase first</li>
-        <li>Sealed until the opening moment you choose</li>
-        <li>Sender reclaims after expiry, network enforced</li>
-        <li>Every step is a real testnet transaction</li>
+        <li>Micro vesting, savings locks, milestone payouts, birthday, rent, school fees</li>
+        <li>Irrevocable until expiry: no early claim, no early reclaim, network enforced</li>
+        <li>Receiver needs no wallet or seed phrase first, one private claim link</li>
+        <li>Private note encrypted on your device, key only in the link fragment</li>
+        <li>Every step is a real testnet transaction, fees and reserves shown first</li>
       </ul>
     </div>
 
@@ -135,6 +136,7 @@
         </div>
         <p class="note" id="walletNote">Friendbot gives testnet XLM free. This is play money for judging the flow.</p>
         <div class="presets" id="presets" aria-label="Purpose presets"></div>
+        <p class="note">Presets set the dates and note. Micro vesting and milestone payouts open on the agreed date. A savings lock can point at your own address. The lock enforces dates only, it cannot verify work delivery.</p>
       </div>
       <form class="card" id="sendForm">
         <div class="card-top"><h3>New orbit</h3><span class="chip violet">Claimable balance</span></div>
@@ -171,9 +173,10 @@
             <input id="expiryAt" type="datetime-local">
           </label>
         </div>
-        <label>Sealed note, optional
-          <input id="sealedNote" autocomplete="off" maxlength="80" placeholder="Happy birthday Mama">
+        <label>Private note, optional, encrypted on this device
+          <input id="sealedNote" autocomplete="off" maxlength="80" placeholder="Vesting tranche 3 of 6">
         </label>
+        <p class="note">The note is AES-GCM encrypted in your browser. Ciphertext travels in the link, the key lives only in the link fragment after #, and only a SHA-256 hash commitment goes on chain. Lose the key part of the link and the note stays locked. The money claim still works.</p>
         <div class="review" id="reviewBox" aria-live="polite"></div>
         <label class="ack"><input type="checkbox" id="ackRisk"> I understand the claim link is like cash. Anyone holding it, including me, can claim once it opens, until expiry.</label>
         <button class="btn primary big" id="sendBtn" type="submit" disabled>Create the orbit</button>
@@ -195,7 +198,12 @@
             <a class="btn ghost" id="openLink" href="#claim">Open it as the receiver</a>
             <a class="btn ghost" id="createTxLink" target="_blank" rel="noopener">View create transaction</a>
           </div>
-          <p class="warn">Anyone holding this link can claim once it opens, like cash in an envelope. Send it privately. The secret sits in the link fragment after #, which browsers do not send to servers. A lost link means the receiver cannot claim, and you reclaim after expiry.</p>
+          <p class="warn">Anyone holding this link can claim once it opens, like cash in an envelope. Send it privately and copy it in full, including everything after the # sign: that fragment carries the claim secret and the private note key, and browsers do not send fragments to servers. A lost link means the receiver cannot claim, and you reclaim after expiry. Download the recovery kit now and store it privately.</p>
+          <div class="row kit-row">
+            <button class="btn ghost" id="senderKitBtn" type="button">Download recovery kit</button>
+            <button class="btn ghost" id="senderKitPrint" type="button">Print recovery kit</button>
+          </div>
+          <label class="ack"><input type="checkbox" id="kitIncludeSecret"> Also include the raw claim secret in the kit. Dangerous: anyone who reads the file controls the money. Off by default, only for an offline backup you control.</label>
         </div>
       </div>
     </div>
@@ -240,6 +248,7 @@
     <div class="card claim-card">
       <div class="card-top"><h3 id="claimTitle">No claim link loaded</h3><span class="chip" id="claimChip">Waiting</span></div>
       <p id="claimBody">Create an orbit above, or open a claim link someone sent you.</p>
+      <p class="claim-note" id="claimNote" hidden></p>
       <p class="note" id="claimCountdown"></p>
       <label>Optional, send claimed XLM to my own address instead
         <input id="claimDest" autocomplete="off" placeholder="G... your own Stellar address" maxlength="56">
@@ -255,6 +264,11 @@
         <p class="mono break" id="newKeySecret"></p>
         <button class="btn ghost" id="copyNewKey" type="button">Copy secret key</button>
       </div>
+      <div class="row kit-row">
+        <button class="btn ghost" id="receiverKitBtn" type="button">Download recovery kit</button>
+        <button class="btn ghost" id="receiverKitPrint" type="button">Print recovery kit</button>
+      </div>
+      <label class="ack"><input type="checkbox" id="claimKitIncludeSecret"> Also include the raw claim secret in the kit. Dangerous: anyone who reads the file controls the money. Off by default, only for an offline backup you control.</label>
       <p class="mono break" id="claimMeta"></p>
     </div>
   </section>
@@ -282,21 +296,22 @@
   <section class="panel" id="how">
     <div class="panel-head">
       <p class="kicker">How it works</p>
-      <h2>One Stellar primitive. Two predicates. Zero custody.</h2>
+      <h2>Scheduled irrevocable transfers. One primitive, two predicates, zero custody.</h2>
     </div>
     <div class="steps">
       <article><span>1</span><h3>Create and seal</h3><p>One transaction funds the receiver account and creates the claimable balance. Receiver may claim only at or after release and before expiry. Sender may claim only at or after expiry. Stellar predicates enforce all three moments.</p></article>
-      <article><span>2</span><h3>Share and wait</h3><p>Share the claim link or QR privately. The note stays in the link, only its salted SHA-256 hash is on chain. Amounts, addresses and times are public. Sealed means time locked, not hidden.</p></article>
+      <article><span>2</span><h3>Share and wait</h3><p>Share the claim link or QR privately, in full. The private note is AES-GCM encrypted on the sender device: ciphertext in the link, key only in the fragment, SHA-256 hash commitment on chain. Amounts, addresses and times are public. Sealed means time locked, not hidden.</p></article>
       <article><span>3</span><h3>Claim or reclaim</h3><p>Receiver claims and the link key is retired in the same transaction. Nobody claims, the sender reclaims after expiry. Early claim and early reclaim are rejected by the network, try Judge mode.</p></article>
     </div>
     <div class="honest">
       <h3>Honest limits</h3>
       <ul>
-        <li>Testnet only in this build. Mainnet path: sponsored reserves, USDC with trustlines, anchor cash out, so receivers never buy XLM first.</li>
-        <li>XLM only. USDC needs a trustline on the receiver account before claiming.</li>
+        <li>Built for micro vesting tranches, savings locks, milestone payouts, and dated money like birthday, rent and school fees. Each tranche or milestone is its own orbit with its own dates.</li>
+        <li>Testnet only in this build, XLM only. USDC needs a trustline on the receiver account before claiming.</li>
         <li>The claim link is a bearer link. Until claimed, anyone with the link, including the sender, can claim once it opens. Production path is recipient bound authorization with a passkey and one time code.</li>
-        <li>Time locks cannot confirm delivery of work or goods. A creator payout opens on the agreed date, not on proof of delivery.</li>
-        <li>No OrbitSend server, database, or custody. Horizon testnet is the only backend. Testnet resets can erase old proof, so hashes are rechecked before judging.</li>
+        <li>A time lock cannot verify delivery of work, identity, or anything off chain. A milestone payout opens on the agreed date, not on proof of delivery. This is not a will, inheritance or estate tool.</li>
+        <li>Lost link: the receiver cannot claim and there is no reset. The sender reclaims after expiry. That is why every orbit has a printable recovery kit.</li>
+        <li>No OrbitSend server, database, custody or analytics. Horizon testnet is the only backend. Testnet resets can erase old proof, so hashes are rechecked before judging.</li>
       </ul>
     </div>
   </section>
@@ -308,15 +323,17 @@
     </div>
     <div class="steps">
       <article><span>1</span><h3>Public on chain</h3><p>Amount, asset, sender and receiver addresses, release and expiry predicates, memo hash, every transaction. Anyone can verify in Track above or on stellar.expert.</p></article>
-      <article><span>2</span><h3>Private in the link</h3><p>Receiver name, sealed note, salt and claim secret live only in the URL fragment after #. Browsers do not send fragments to servers. This page loads no analytics. Never share the link publicly.</p></article>
+      <article><span>2</span><h3>Private note, encrypted</h3><p>The note is AES-GCM encrypted in the sender browser with a fresh random key. Ciphertext travels in the link payload, the key exists only as the k= part of the URL fragment after #, and only a SHA-256 hash commitment is on chain. The claim page decrypts locally, loads no analytics, and never sends or logs the key. Wrong or missing key shows a locked note, honestly.</p></article>
       <article><span>3</span><h3>Keys stay on device</h3><p>Demo wallet secret lives in session storage for the tab. At claim, a fresh key is made on the receiver device and the link key is disabled on chain. Private keys are never transmitted or logged.</p></article>
     </div>
     <div class="honest">
       <h3>Fees and reserves, shown before you sign</h3>
       <ul>
-        <li>Receiver account funding: 2 XLM, covers the 1 XLM account minimum, claim fees, and leaves a buffer.</li>
-        <li>Claimable balance entry reserve: 0.5 XLM locked from the sender until claim or reclaim, then released.</li>
-        <li>Network fee: about 0.00001 XLM per operation. The review box in Send shows your exact total debit.</li>
+        <li>Receiver account funding, link mode: 2 XLM into a fresh account. 1 XLM is the account minimum (2 base reserves of 0.5 XLM) and stays locked while that account exists. The other 1 XLM is a buffer.</li>
+        <li>Claimable balance entry reserve: 0.5 XLM (1 base reserve) locked from the sender while the orbit exists, released back to the sender when it is claimed or reclaimed.</li>
+        <li>Network fees: about 0.00001 XLM per operation. Creation is 2 operations in link mode, 1 in address mode, paid by the sender. The review box shows the exact total debit.</li>
+        <li>The claim is not gasless. In link mode the receiver account pays about 0.00002 XLM (claim plus key rotation) out of the 2 XLM funding the sender already sent. In address mode the receiver pays about 0.00001 XLM from their own account. Reclaim costs the sender about 0.00001 XLM.</li>
+        <li>Sponsored reserves are the mainnet path: a sponsor covers the receiver account and entry reserves so no gift funding is needed. Not implemented in this testnet build, and this page will not claim otherwise.</li>
       </ul>
     </div>
   </section>
@@ -330,7 +347,7 @@
     <div class="steps">
       <article><span>1</span><h3>Lifecycle</h3><p>CREATE, SEALED, RELEASED, CLAIMED. Or CREATE, SEALED, EXPIRED, RECLAIMED. Predicates: receiver AND(NOT(before release), before expiry), sender NOT(before expiry).</p></article>
       <article><span>2</span><h3>Repeat the proof</h3><p>npm run demo:testnet creates an orbit, proves early reclaim is rejected, claims as receiver, prints hashes. Judge mode does the sealed version live in the browser.</p></article>
-      <article><span>3</span><h3>Mainnet path</h3><p>Sponsored reserves so receivers need no XLM, USDC trustlines, anchor cash out, recipient bound claim authorization, Freighter and passkey smart accounts.</p></article>
+      <article><span>3</span><h3>Mainnet path</h3><p>Sponsored reserves so a sponsor covers account and entry reserves instead of 2 XLM gift funding (not implemented on testnet here), a flat fee only after claim completion is validated, USDC trustlines, anchor cash out, recipient bound claim authorization, passkey smart accounts. Claimable balances stay the core, no Soroban contract needed for v1.</p></article>
     </div>
   </section>
 </main>

@@ -202,3 +202,10 @@ html[data-theme="light"] .track-out pre{background:var(--panel)}
 .toast.show{transform:translate(-50%,0);opacity:1}
 @media(max-width:520px){.orbit-tools{flex-direction:column}.entry-links{gap:10px}}
 @media(prefers-reduced-motion:reduce){.preset,.toast{transition:none}}
+
+/* Arena review: encrypted note, recovery kit */
+.claim-note{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--tint);font-weight:650;color:var(--text);word-break:break-word}
+.kit-row{margin:14px 0 10px}
+.kit-btn{background:none;border:none;color:var(--accent);cursor:pointer;padding:0;font:inherit}
+.kit-btn:hover{text-decoration:underline}
+@media(max-width:520px){.kit-row .btn{flex:1}}

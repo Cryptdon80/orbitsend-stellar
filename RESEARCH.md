@@ -98,3 +98,30 @@ Research questions mapped to shipped features:
 Differentiation vs plain escrow: money opens later and returns if ignored,
 receiver needs no wallet first, link key dies at claim. No fake balances,
 hashes, statuses or user counts anywhere.
+
+## Arena review round, 2026-12-23
+
+Top model consensus applied: sell the scheduled irrevocable transfer, not
+nostalgia. Claimable balances stay the v1 core, no Soroban contract. The
+private note is now encrypted client side with the key gated in the URL
+fragment, a recovery kit covers lost link and site down cases, duration
+caps and a flat fee stay later work, and claim completion must be validated
+before any fee is charged.
+
+Decisions from this round:
+- Note privacy: AES-GCM in the browser, random key per note, ciphertext in
+  the payload and metadata, key only in the fragment, SHA-256 commitment on
+  chain. A server or analytics script never sees the key. Locked note state
+  is shown honestly instead of failing silently.
+- Fees: reserves are the real cost story on Stellar, not base fees. The
+  review UI now shows account minimum, entry reserve, who pays the claim
+  fee, and receiver net. Sponsored reserves are the honest mainnet answer
+  and are labelled not implemented on testnet. No gasless claim language.
+- Positioning: micro vesting, savings locks and milestone payouts are the
+  repeat use cases. Birthday, rent and school fees stay as dated money
+  examples. Inheritance and estate positioning is explicitly rejected: a
+  predicate cannot verify death, identity, or delivery of work.
+- Recovery: bearer links fail by loss, not by cryptography. The kit makes
+  the failure mode explicit before money moves: lost link, sender reclaims
+  after expiry, site down still leaves Horizon plus a claimClaimableBalance
+  operation signed by the receiver key.
