@@ -65,7 +65,7 @@ t("super tools wired in page and menu, honest labels, no em dash", () => {
   const js = fs.readFileSync(path.join(__dirname, "..", "super.js"), "utf8");
   assert.match(html, /id="super-tools"/);
   assert.match(html, /href="#super-tools"><span>Planner tools<\/span>/);
-  assert.match(html, /src="super\.js"/);
+  assert.match(html, /src="super\.js(\?[^"]*)?"/);
   assert.match(html, /They plan only\. Nothing here sends/);
   assert.match(html, /PIN protected claim remains the default/);
   assert.match(html, /screenshots\/mobile-390-pin-claim\.png/);

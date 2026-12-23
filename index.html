@@ -1,20 +1,13 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-sleek="orbit" data-mechanism="spectral">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OrbitSend. Send now. Arrive when it matters.</title>
 <meta name="description" content="OrbitSend is a scheduled irrevocable transfer on Stellar. Micro vesting, savings locks and milestone payouts sealed in a claimable balance until the date you choose. Receiver claims with one link, no wallet needed first. Nobody claims, sender reclaims after expiry.">
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="styles.css">
-<script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="motion.css">
-<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#8b7cff}</style><link rel="stylesheet" href="fintech.css">
-<link rel="stylesheet" href="nav-variety.css">
-<link rel="stylesheet" href="web3.css">
-<link rel="stylesheet" href="mechanism.css">
-<link rel="stylesheet" href="crypto-dash.css"><link rel="stylesheet" href="chainlink.css?v=boldwhite3"><link rel="stylesheet" href="audit-fix.css?v=boldwhite3"><link rel="stylesheet" href="burger-standard.css"><link rel="stylesheet" href="premium3d.css">
-</head>
+<link rel="stylesheet" href="styles.css?v=original1">
+<script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
 <header class="top">
   <a class="brand" href="#top" aria-label="OrbitSend home">
@@ -711,7 +704,7 @@ Prize winner, 15, 2027-01-10, 2027-01-01</textarea>
       <p>Claim links elsewhere expire quietly. OrbitSend sorts every orbit by what needs a human next and states the full reserve lock before a batch is sent. Sample rows only. Nothing here signs, claims or reclaims, and testnet labels stay.</p>
     </div>
     <div class="cycle-grid">
-      <article class="cycle-card sleek-tilt">
+      <article class="cycle-card">
         <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/><circle cx="16.5" cy="15.5" r="1.4" fill="currentColor"/></svg></span>
         <h3>Reclaim radar</h3>
         <p>Expired, expiring, claimable, sealed and claimed, sorted by urgency with the next human action named.</p>
@@ -724,7 +717,7 @@ Old gift, 10, 2026-11-01, 2026-12-01, yes</textarea>
         <button class="cycle-btn" type="button" id="cycle-radar-run">Scan my orbits</button>
         <pre class="cycle-out" id="cycle-radar-out" aria-live="polite">Sample rows dated around 23 Dec 2026. Edit them and scan again.</pre>
       </article>
-      <article class="cycle-card sleek-tilt">
+      <article class="cycle-card">
         <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/></svg></span>
         <h3>Reserve and fee planner</h3>
         <p>Every orbit locks a reserve per claimant. See the full lock and the base fee floor in stroops before you commit.</p>
@@ -799,16 +792,13 @@ Old gift, 10, 2026-11-01, 2026-12-01, yes</textarea>
 
 <script src="vendor/stellar-sdk.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="core.js"></script>
-<script src="app.js"></script>
-<script src="super.js"></script>
+<script src="core.js?v=original1"></script>
+<script src="app.js?v=original1"></script>
+<script src="super.js?v=original1"></script>
 <script>
 (function(){function v(id){return document.getElementById(id).value;}
 var b=document.getElementById("cycle-radar-run");if(b)b.addEventListener("click",function(){var rows=v("cycle-radar-rows").split(/\n/).filter(Boolean).map(function(l){var p=l.split(",").map(function(x){return x.trim();});return{name:p[0],amount:Number(p[1]),opensAt:p[2],expiresAt:p[3],claimed:/^(yes|y|true)$/i.test(p[4]||"")};});var r=window.OrbitSuper.reclaimRadar(rows,"2026-12-23T12:00:00Z");document.getElementById("cycle-radar-out").textContent=r.orbits.map(function(o){return o.name+": "+o.state+" ("+o.amountXlm+" XLM). "+o.action;}).join("\n")+"\nNeeds a human now: "+r.needsHumanNow+"\n"+r.note;});
 var c=document.getElementById("cycle-fee-run");if(c)c.addEventListener("click",function(){var r=window.OrbitSuper.reserveFeePlan({count:v("cycle-fee-count"),amountEach:v("cycle-fee-amount"),claimantsPerEntry:v("cycle-fee-claimants")});document.getElementById("cycle-fee-out").textContent=r.ok?("Total sent: "+r.totalSentXlm+" XLM\nReserve locked: "+r.reserveLockedXlm+" XLM ("+r.reservePerEntryXlm+" per orbit)\nBase fee floor: "+r.baseFeeFloorStroops+" stroops ("+r.baseFeeFloorXlm+" XLM)\n"+r.note):r.errors.join("\n");});})();
 </script>
-<script src="motion.js" defer></script>
-<script src="sleek-3d.js" defer></script><script src="nav-variety.js" data-mech="circle" data-cta="Send in orbit" defer></script>
-<script>window.CRYPTO_DASH={"accent": "#7c3aed", "dark": true, "placeholder": "Search orbits, claims, reclaim", "title": "Orbit console", "sub": "Sealed sends, openings and reclaim windows in one view.", "chips": ["All", "Sealed", "Claimable", "Reclaim"], "filters": ["Category", "Status", "Network", "Time"], "rail": ["Home", "Orbit", "Track", "Docs", "Menu"], "chartTitle": "Sealed volume, sample", "big": "25 XLM", "delta": "testnet proof", "breakTitle": "Orbit breakdown", "rows": [["Sealed in orbit", "Waiting for opening", "Sample", "Sealed", "#7c3aed"], ["Ready to claim", "PIN or address mode", "Sample", "Claimable", "#22c55e"], ["Reclaim window", "Sender after expiry", "Sample", "Reclaim", "#f97316"]], "health": 82, "healthLabel": "Claim readiness", "assets": [["XLM testnet", "Claimable", "proof", "Sealed", "0,28 15,22 30,25 45,16 60,19 75,10 100,6"], ["PIN claim", "Encrypted link", "live", "Claimable", "0,28 15,22 30,25 45,16 60,19 75,10 100,6"]], "note": "Sample console preview. Real proof stays on Stellar testnet, no mainnet claim.", "series": [3, 5, 4, 6, 5, 7, 6, 8, 7, 9, 8, 10, 9, 11, 10, 12, 11, 13, 12, 14, 13, 12, 11, 10, 9, 10, 11, 12, 13, 14, 15, 16]};</script><script src="crypto-dash.js"></script><script src="chainlink.js?v=boldwhite3"></script><script src="audit-fix.js?v=boldwhite3" defer></script><script src="burger-standard.js" defer></script><script src="premium3d.js" defer></script>
 </body>
 </html>

@@ -30,7 +30,19 @@ function setMenu(open) {
 }
 const menuIsOpen = () => $("burger").getAttribute("aria-expanded") === "true";
 $("burger").addEventListener("click", () => setMenu(!menuIsOpen()));
-$("menu").addEventListener("click", () => setMenu(false));
+$("menu").addEventListener("click", (event) => {
+  const link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
+  setMenu(false);
+  if (!link) return;
+  const target = document.getElementById(link.getAttribute("href").slice(1));
+  if (!target) return;
+  event.preventDefault();
+  try { history.pushState(null, "", link.getAttribute("href")); } catch (e) {}
+  requestAnimationFrame(() => {
+    const y = target.getBoundingClientRect().top + window.scrollY - 70;
+    window.scrollTo({ top: Math.max(0, y), left: 0, behavior: "instant" });
+  });
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && menuIsOpen()) { setMenu(false); $("burger").focus(); }
 });
