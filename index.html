@@ -177,6 +177,16 @@
           <input id="sealedNote" autocomplete="off" maxlength="80" placeholder="Vesting tranche 3 of 6">
         </label>
         <p class="note">The note is AES-GCM encrypted in your browser. Ciphertext travels in the link, the key lives only in the link fragment after #, and only a SHA-256 hash commitment goes on chain. Lose the key part of the link and the note stays locked. The money claim still works.</p>
+        <label>Private note protection
+          <select id="noteMode">
+            <option value="link">Link key, default. Note key rides in the link fragment</option>
+            <option value="ecdh">Receiver ECDH public key. No note key in the link</option>
+          </select>
+        </label>
+        <label id="ecdhWrap" hidden>Receiver ECDH public key, P-256, shared by the receiver first
+          <input id="receiverEcdhKey" autocomplete="off" placeholder="Paste the public key the receiver shared">
+        </label>
+        <p class="note" id="ecdhNote" hidden>ECDH option: the note is encrypted to the receiver public key with a fresh ephemeral key per note, ECDH P-256 plus HKDF-SHA256 plus AES-GCM, all in your browser. A leaked link alone cannot read the note, but the link is still a bearer link for the money. The receiver opens the note with their private key, kept offline. Lose that private key and the note stays locked. This does not reuse any Stellar secret key.</p>
         <div class="review" id="reviewBox" aria-live="polite"></div>
         <label class="ack"><input type="checkbox" id="ackRisk"> I understand the claim link is like cash. Anyone holding it, including me, can claim once it opens, until expiry.</label>
         <button class="btn primary big" id="sendBtn" type="submit" disabled>Create the orbit</button>
@@ -204,6 +214,8 @@
             <button class="btn ghost" id="senderKitPrint" type="button">Print recovery kit</button>
             <button class="btn ghost" id="senderReminderBtn" type="button">Prepare unlock reminder</button>
             <button class="btn ghost" id="senderReminderCopy" type="button">Copy reminder text</button>
+            <button class="btn ghost" id="senderBlindedBtn" type="button">Prepare blinded reminder</button>
+            <button class="btn ghost" id="senderBlindedCopy" type="button">Copy blinded text</button>
           </div>
           <label class="ack"><input type="checkbox" id="kitIncludeSecret"> Also include the raw claim secret in the kit. Dangerous: anyone who reads the file controls the money. Off by default, only for an offline backup you control.</label>
         </div>
@@ -251,6 +263,12 @@
       <div class="card-top"><h3 id="claimTitle">No claim link loaded</h3><span class="chip" id="claimChip">Waiting</span></div>
       <p id="claimBody">Create an orbit above, or open a claim link someone sent you.</p>
       <p class="claim-note" id="claimNote" hidden></p>
+      <div id="claimEcdhWrap" hidden>
+        <label>Your ECDH private key, JWK text you saved offline. Used on this device only, never stored or sent
+          <input id="claimEcdhKey" type="password" autocomplete="off" placeholder="Paste private key JWK to open the note">
+        </label>
+        <button class="btn ghost" id="claimEcdhBtn" type="button">Open private note with my key</button>
+      </div>
       <p class="note" id="claimCountdown"></p>
       <label>Optional, send claimed XLM to my own address instead
         <input id="claimDest" autocomplete="off" placeholder="G... your own Stellar address" maxlength="56">
@@ -271,6 +289,8 @@
         <button class="btn ghost" id="receiverKitPrint" type="button">Print recovery kit</button>
         <button class="btn ghost" id="receiverReminderBtn" type="button">Prepare unlock reminder</button>
         <button class="btn ghost" id="receiverReminderCopy" type="button">Copy reminder text</button>
+        <button class="btn ghost" id="receiverBlindedBtn" type="button">Prepare blinded reminder</button>
+        <button class="btn ghost" id="receiverBlindedCopy" type="button">Copy blinded text</button>
       </div>
       <label class="ack"><input type="checkbox" id="claimKitIncludeSecret"> Also include the raw claim secret in the kit. Dangerous: anyone who reads the file controls the money. Off by default, only for an offline backup you control.</label>
       <p class="mono break" id="claimMeta"></p>
@@ -299,6 +319,17 @@
         <div><strong>Proved here</strong><span>Native XLM on Stellar testnet, classic claimable balance, receiver and sender predicates, Horizon record, create, claim and reclaim hashes above.</span></div>
         <div><strong>Not claimed</strong><span>No SAC, no Soroban contract, no USDC, no mainnet. USDC would need a receiver trustline first. Mainnet would need sponsored reserves or an anchor cash out path.</span></div>
         <div><strong>What SAC proof would require</strong><span>A published contract id, the asset it wraps, and invocation transaction hashes a judge can open. Until those exist, SAC stays a future option, not a feature.</span></div>
+      </div>
+    </div>
+    <div class="card proof-scope" id="dualPredicateProof">
+      <div class="card-top"><h3>Dual predicate proof, both branches</h3><span class="chip violet">Testnet hashes</span></div>
+      <p class="note">One claimable balance, two claimants. Receiver predicate AND(NOT(before release), before expiry). Sender predicate NOT(before expiry). Each branch below is tied to the testnet transaction that proved it, including the sender reclaim branch. Early attempts were rejected with op_cannot_claim. A rejected transaction is not included in a ledger, so there is no hash for it and none is invented. Judge mode repeats both rejections live.</p>
+      <div id="dualPredicateOut" aria-live="polite">
+        <div class="scope-grid">
+          <div><strong>Before release</strong><span>Receiver rejected, sender rejected, op_cannot_claim. No hash, rejected.</span></div>
+          <div><strong>After release, before expiry</strong><span>Receiver claimed, link key retired. <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08">c06d632727...6aaf08</a></span></div>
+          <div><strong>After expiry, sender reclaim</strong><span>Unclaimed orbit returned to sender by predicate. <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123">dd7358acdd...73123</a> and again <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2">f1ee206647...d30c2</a></span></div>
+        </div>
       </div>
     </div>
     <div class="ledger local" id="ledger">
@@ -377,11 +408,40 @@
       </div>
     </div>
 
+    <div class="grid2 demo-grid">
+      <div class="card demo-card" id="ecdhProof">
+        <div class="card-top"><h3>ECDH note option, implemented</h3><span class="chip violet">P-256</span></div>
+        <ul class="spec-list">
+          <li>Receiver makes a P-256 key pair on their device and shares only the public key. Sender encrypts with a fresh ephemeral key per note: ECDH, then HKDF-SHA256, then AES-GCM. No note key rides in the link.</li>
+          <li>Honest limits: P-256 through WebCrypto, not X25519. It does not reuse the Stellar ed25519 secret. The sender still knows the note. A leaked link cannot read the note, but can still claim the money.</li>
+          <li>Lost receiver private key locks the note forever, no reset. The money claim never depends on the note.</li>
+        </ul>
+        <button class="btn ghost" id="ecdhGenBtn" type="button">Create my ECDH note key pair</button>
+        <label>Public key, share this with the sender
+          <input id="ecdhPublicOut" readonly autocomplete="off" placeholder="Your public key appears here">
+        </label>
+        <label>Private key JWK, save offline, never share. This page does not store it
+          <input id="ecdhPrivateOut" readonly autocomplete="off" placeholder="Your private key appears here once">
+        </label>
+        <button class="btn ghost" id="ecdhProofBtn" type="button">Run local ECDH proof</button>
+        <p class="status" id="ecdhProofOut" role="status">Not run yet. It encrypts a sample note to a fresh key pair on this device and checks a wrong key fails.</p>
+      </div>
+      <div class="card demo-card" id="sponsoredProof">
+        <div class="card-top"><h3>Sponsored reserves, explanation and proof standard</h3><span class="chip">Not implemented</span></div>
+        <div id="sponsoredOut" aria-live="polite">
+          <p class="note">Today, link mode: sender pays 2 XLM receiver funding plus 0.5 XLM entry reserve locked, released back on claim or reclaim. The claim is not gasless.</p>
+          <p class="note">Sponsored path: a sponsor locks 1.5 XLM of reserves instead, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so no gift funding is needed. Reserves are not fees: a gasless claim would also need a fee bump, also not implemented.</p>
+          <p class="note">Proof standard: a testnet hash with the sponsoring operations, a Horizon account record showing sponsored reserves with no gift funding, and a claim or reclaim hash releasing the sponsor liability. No such hash exists in this build, so sponsored reserves are not claimed as a feature.</p>
+        </div>
+      </div>
+    </div>
+
     <div class="honest" id="unlockNotice">
-      <h3>Unlock notification, prepared not sent</h3>
+      <h3>Unlock notification, prepared not sent, blinded option</h3>
       <ul>
         <li>After creating or opening an orbit, use Prepare unlock reminder to download a calendar file for the opening time, with a 15 minute alert.</li>
         <li>It is prepared on your device. This build has no server, no push service, and collects no email or phone number, so nothing is sent for you.</li>
+        <li>Blinded reminder: for shared or synced calendars. Generic title and body, opening and expiry times, and a one way tag only. No amount, no name, no balance id, no addresses, no note, no claim link, no secret. Prepared on your device, sent by nobody. Your calendar provider still sees the generic text and the times, so blinded means detail free, not anonymous.</li>
         <li>The reminder deliberately contains no claim link and no secret. Calendars sync and get shared, bearer links must not ride along. Keep the link and recovery kit separately.</li>
       </ul>
     </div>

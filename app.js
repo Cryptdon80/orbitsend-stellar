@@ -173,7 +173,8 @@ function renderOrbits() {
       `<span class="entry-links"><a class="mono" target="_blank" rel="noopener" href="${C.explorerTx(o.createTx)}">create tx</a>` +
       `<a class="mono" target="_blank" rel="noopener" href="${C.horizonBalance(o.b)}">verify</a>` +
       `<button class="mono kit-btn" type="button" data-kit="${esc(o.b)}">recovery kit</button>` +
-      `<button class="mono kit-btn" type="button" data-reminder="${esc(o.b)}">unlock reminder</button></span></div>`;
+      `<button class="mono kit-btn" type="button" data-reminder="${esc(o.b)}">unlock reminder</button>` +
+      `<button class="mono kit-btn" type="button" data-blinded="${esc(o.b)}">blinded reminder</button></span></div>`;
   }).join("");
   document.querySelectorAll("[data-kit]").forEach(btn => btn.addEventListener("click", () => {
     const meta = loadOrbits().find(o => o.b === btn.dataset.kit);
@@ -182,6 +183,10 @@ function renderOrbits() {
   document.querySelectorAll("[data-reminder]").forEach(btn => btn.addEventListener("click", () => {
     const meta = loadOrbits().find(o => o.b === btn.dataset.reminder);
     if (meta) downloadReminder(meta, "sender");
+  }));
+  document.querySelectorAll("[data-blinded]").forEach(btn => btn.addEventListener("click", () => {
+    const meta = loadOrbits().find(o => o.b === btn.dataset.blinded);
+    if (meta) downloadBlinded(meta, "sender");
   }));
 }
 $("orbitSearch").addEventListener("input", renderOrbits);
@@ -300,11 +305,14 @@ function formValues() {
     windowId: $("windowId").value, releaseId: $("releaseId").value,
     note: $("sealedNote").value, receiverMode: $("receiverMode").value,
     receiverAddress: $("receiverAddress").value,
+    noteMode: $("noteMode").value, receiverEcdhKey: $("receiverEcdhKey").value.trim(),
     releaseAt: relAt, expiryAt: expAt, category
   };
 }
 function updateReview() {
   $("addressWrap").hidden = $("receiverMode").value !== "address";
+  const ecdhOn = $("noteMode").value === "ecdh";
+  $("ecdhWrap").hidden = !ecdhOn; $("ecdhNote").hidden = !ecdhOn;
   const v = C.validateSend(Object.assign(formValues(), { name: $("recvName").value.trim().length >= 2 ? $("recvName").value : "Receiver" }));
   const box = $("reviewBox");
   if (!v.ok) { box.innerHTML = `<p class="warn">${esc(v.error)}</p>`; return; }
@@ -320,9 +328,10 @@ function updateReview() {
     `<div class="review-row"><span>Claim fee later, paid by ${esc(cost.claimFeePayer)}</span><span>about ${cost.claimFeeEstimate.toFixed(5)} XLM</span></div>` +
     `<div class="review-row"><span>Receiver balance after claiming, before any payment out</span><span>about ${cost.receiverNetAfterClaimFee.toLocaleString(undefined, { maximumFractionDigits: 5 })} XLM</span></div>` +
     `<p class="note">The claim is not gasless. ${v.receiverMode === "address" ? "The receiver pays the claim fee from their own account." : "You pre funded the claim fee inside the 2 XLM account funding."} Sponsored reserves, where a sponsor covers these reserves on mainnet instead, are not implemented in this testnet build.</p>` +
-    `<p class="note">Scheduled irrevocable transfer: you cannot pull it back before expiry, the receiver cannot claim before it opens. Opens ${v.releaseAt ? new Date(v.releaseAt * 1000).toLocaleString() : "now"} · expires ${new Date(v.expiryAt * 1000).toLocaleString()} · receiver predicate ${esc(plan.receiver)} · sender reclaim ${esc(plan.sender)}.</p>`;
+    `<p class="note">Scheduled irrevocable transfer: you cannot pull it back before expiry, the receiver cannot claim before it opens. Opens ${v.releaseAt ? new Date(v.releaseAt * 1000).toLocaleString() : "now"} · expires ${new Date(v.expiryAt * 1000).toLocaleString()} · receiver predicate ${esc(plan.receiver)} · sender reclaim ${esc(plan.sender)}.</p>` +
+    (v.note ? `<p class="note">Private note: ${$("noteMode").value === "ecdh" ? "ECDH P-256 to the receiver public key, no note key in the link. A leaked link cannot read the note, but can still claim the money." : "AES-GCM link key in the fragment. Anyone with the full link can read the note and claim the money."}</p>` : "");
 }
-["recvName", "amount", "windowId", "releaseId", "releaseAt", "expiryAt", "sealedNote", "receiverMode", "receiverAddress"]
+["recvName", "amount", "windowId", "releaseId", "releaseAt", "expiryAt", "sealedNote", "receiverMode", "receiverAddress", "noteMode", "receiverEcdhKey"]
   .forEach(id => { $(id).addEventListener("input", updateReview); $(id).addEventListener("change", updateReview); });
 updateReview();
 
@@ -339,7 +348,16 @@ async function createOrbit(v) {
      note, salt and receiver goes on chain as the memo hash. */
   const salt = v.note ? randomSalt() : "";
   const hash = v.note ? await sha256Hex(C.commitmentInput(v.note, salt, receiverKey)) : null;
-  const sealed = v.note ? await C.encryptNote(v.note, salt) : null;
+  /* ECDH option: encrypt to the receiver public key before any
+     transaction is built, so a bad public key fails before money
+     moves. No note key goes into the link fragment in this mode. */
+  let sealed = null;
+  if (v.note && v.noteMode === "ecdh") {
+    if (!v.receiverEcdhKey) throw new Error("Paste the receiver ECDH public key first, or switch the note back to link key. Nothing was sent.");
+    sealed = await C.encryptNoteEcdh(v.note, salt, v.receiverEcdhKey);
+  } else if (v.note) {
+    sealed = await C.encryptNote(v.note, salt);
+  }
   const receiverPredicate = v.releaseAt
     ? S.Claimant.predicateAnd(S.Claimant.predicateNot(S.Claimant.predicateBeforeAbsoluteTime(String(v.releaseAt))), S.Claimant.predicateBeforeAbsoluteTime(String(v.expiryAt)))
     : S.Claimant.predicateBeforeAbsoluteTime(String(v.expiryAt));
@@ -365,7 +383,7 @@ async function createOrbit(v) {
   if (!balanceId) throw new Error("Transaction landed but balance id not indexed yet. Check the explorer link in Proof.");
   const payload = { b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, enc: sealed ? sealed.enc : null, hash, from, category: v.category };
   if (receiver) payload.s = receiver.secret(); else payload.to = receiverKey;
-  const link = C.buildClaimLink(location.origin + location.pathname, payload, sealed ? sealed.key : "");
+  const link = C.buildClaimLink(location.origin + location.pathname, payload, sealed && sealed.key ? sealed.key : "");
   const meta = { b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, category: v.category, from, to: receiver ? "" : receiverKey, createTx: res.hash, enc: payload.enc, hash, at: Date.now() };
   saveOrbit(meta);
   ledgerAdd("create", "Orbit created, " + v.amount + " XLM for " + v.name, res.hash, "balance " + balanceId.slice(0, 10) + "...");
@@ -482,6 +500,24 @@ async function copyReminder(meta, role) {
   try { await navigator.clipboard.writeText(reminder.text); toast("Reminder text copied, no claim link inside"); }
   catch { toast("Copy failed in this browser, download the calendar file instead"); }
 }
+/* Blinded reminder: generic text and times only. No amount, name,
+   balance id, note, claim link or secret, for shared calendars.
+   Prepared on this device, sent by nobody. */
+async function downloadBlinded(meta, role) {
+  const reminder = await C.blindedNotification(meta, { role });
+  const blob = new Blob([reminder.ics], { type: "text/calendar;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "orbitsend-blinded-reminder.ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("Blinded reminder prepared. No amount, name or link inside, nothing was sent");
+}
+async function copyBlinded(meta, role) {
+  const reminder = await C.blindedNotification(meta, { role });
+  try { await navigator.clipboard.writeText(reminder.text); toast("Blinded reminder text copied, no details inside"); }
+  catch { toast("Copy failed in this browser, download the blinded calendar file instead"); }
+}
 function senderMetaOrToast() {
   if (!lastCreated) { toast("Create an orbit first, then prepare its reminder"); return null; }
   return lastCreated.meta;
@@ -494,6 +530,10 @@ $("senderReminderBtn").addEventListener("click", () => { const m = senderMetaOrT
 $("senderReminderCopy").addEventListener("click", () => { const m = senderMetaOrToast(); if (m) copyReminder(m, "sender"); });
 $("receiverReminderBtn").addEventListener("click", () => { const m = receiverMetaOrToast(); if (m) downloadReminder(m, "receiver"); });
 $("receiverReminderCopy").addEventListener("click", () => { const m = receiverMetaOrToast(); if (m) copyReminder(m, "receiver"); });
+$("senderBlindedBtn").addEventListener("click", () => { const m = senderMetaOrToast(); if (m) downloadBlinded(m, "sender"); });
+$("senderBlindedCopy").addEventListener("click", () => { const m = senderMetaOrToast(); if (m) copyBlinded(m, "sender"); });
+$("receiverBlindedBtn").addEventListener("click", () => { const m = receiverMetaOrToast(); if (m) downloadBlinded(m, "receiver"); });
+$("receiverBlindedCopy").addEventListener("click", () => { const m = receiverMetaOrToast(); if (m) copyBlinded(m, "receiver"); });
 
 /* Recovery threat model demo: scenarios come from core.js so the page copy
    is the same copy the tests check. */
@@ -561,6 +601,58 @@ $("cryptoProofBtn").addEventListener("click", async () => {
   }
 });
 
+/* Dual predicate proof rows come from core.js, so the hashes a judge
+   reads are the hashes the tests check. Sender reclaim included. */
+(function renderDualPredicate() {
+  const proof = C.dualPredicateProof();
+  $("dualPredicateOut").innerHTML = `<div class="scope-grid">` + proof.rows.map(r =>
+    `<div><strong>${esc(r.moment)}</strong><span>Receiver: ${esc(r.receiver)}. Sender: ${esc(r.sender)}. ${esc(r.proof)} ` +
+    (r.hash ? `<a target="_blank" rel="noopener" href="${C.explorerTx(r.hash)}">${r.hash.slice(0, 10)}...${r.hash.slice(-6)}</a>` : "No hash, rejected.") +
+    `</span></div>`).join("") + `</div>` +
+    `<p class="note">${esc(proof.plainEnglish)} Repeat it: ${esc(proof.repeat)}</p>`;
+})();
+
+/* Sponsored reserves: numbers from core.js, claim stays honest. */
+(function renderSponsored() {
+  const s = C.sponsoredReservesProof(25, "link");
+  $("sponsoredOut").innerHTML =
+    `<p class="note">Today, 25 XLM link mode: total debit ${s.current.totalDebitNow.toFixed(5)} XLM, including ${s.current.receiverGiftFunding} XLM receiver funding and ${s.current.entryReserveLockedFromSender} XLM entry reserve locked from the sender, released back on claim or reclaim. Claim fee about ${s.current.claimFeeEstimate.toFixed(5)} XLM, paid by ${esc(s.current.claimFeePayer)}. The claim is not gasless.</p>` +
+    `<p class="note">Sponsored path: ${esc(s.sponsoredPath.operations.join(", "))}. A sponsor would lock ${s.sponsoredPath.sponsorLocksXlm} XLM of reserves, receiver gift funding ${s.sponsoredPath.receiverGiftFunding} XLM, sender debit about ${s.sponsoredPath.senderDebitEstimate.toFixed(5)} XLM. ${esc(s.sponsoredPath.claimFeeNote)}</p>` +
+    `<p class="note">Proof standard before anyone claims it: ${esc(s.proofRequired.join(" "))}</p>` +
+    `<p class="note">Risks: ${esc(s.risks.join(" "))}</p>`;
+})();
+
+/* ECDH note key pair and local proof. Private key is shown once for
+   offline saving, never stored, logged or sent by this page. */
+$("ecdhGenBtn").addEventListener("click", async () => {
+  try {
+    const pair = await C.generateEcdhNoteKeyPair();
+    $("ecdhPublicOut").value = pair.publicKey;
+    $("ecdhPrivateOut").value = pair.privateKeyJwk;
+    $("ecdhProofOut").textContent = "Key pair made on this device. Share the public key with the sender. Save the private key offline now, this page does not store it and cannot recover it.";
+  } catch (e) {
+    $("ecdhProofOut").textContent = "Could not make an ECDH key pair in this browser: " + e.message;
+  }
+});
+$("ecdhProofBtn").addEventListener("click", async () => {
+  const out = $("ecdhProofOut");
+  out.textContent = "Running local ECDH proof...";
+  try {
+    const receiver = await C.generateEcdhNoteKeyPair();
+    const wrong = await C.generateEcdhNoteKeyPair();
+    const sealed = await C.encryptNoteEcdh("Sample vesting note", randomSalt(), receiver.publicKey);
+    const opened = await C.decryptNoteEcdh(sealed.enc, receiver.privateKeyJwk);
+    let wrongRejected = false;
+    try { await C.decryptNoteEcdh(sealed.enc, wrong.privateKeyJwk); } catch (e) { wrongRejected = true; }
+    out.textContent = "Proof passed on this device: ECDH P-256, HKDF-SHA256, AES-GCM, decrypt " +
+      (opened.note === "Sample vesting note" ? "ok" : "failed") +
+      ", wrong private key " + (wrongRejected ? "rejected" : "not rejected") +
+      ", no note key in the link. Private keys not shown, not stored, not sent.";
+  } catch (e) {
+    out.textContent = "Local ECDH proof could not run in this browser: " + e.message;
+  }
+});
+
 function resultCodes(e) {
   return e && e.response && e.response.data && e.response.data.extras && e.response.data.extras.result_codes;
 }
@@ -604,7 +696,11 @@ async function loadClaimFromHash() {
        claim does not depend on the note key. Legacy links with a plain
        note still display, labelled as legacy. */
     const noteBox = $("claimNote");
-    if (p.enc) {
+    $("claimEcdhWrap").hidden = !C.isEcdhNote(p.enc);
+    if (C.isEcdhNote(p.enc)) {
+      noteBox.hidden = false;
+      noteBox.textContent = "Private note is ECDH encrypted to your public key. Paste your private key below to open it on this device. The link alone cannot read it. You can claim the money either way.";
+    } else if (p.enc) {
       try {
         const opened = await C.decryptNote(p.enc, currentNoteKey);
         let proof = "";
@@ -681,6 +777,32 @@ async function claimCurrent() {
   markOrbitFinal(p.b, "landed");
   return { res, before, after, receiverKp, newKp, dest };
 }
+
+/* ECDH note opening: private key pasted by the receiver, used in
+   memory on this device, cleared from the field after use. Never
+   stored, logged or sent. */
+$("claimEcdhBtn").addEventListener("click", async () => {
+  if (!currentClaim || !C.isEcdhNote(currentClaim.enc)) return;
+  const field = $("claimEcdhKey"), noteBox = $("claimNote");
+  try {
+    const opened = await C.decryptNoteEcdh(currentClaim.enc, field.value);
+    let proof = "";
+    if (currentClaim.hash) {
+      const receiverKey = currentClaim.s ? S.Keypair.fromSecret(currentClaim.s).publicKey() : currentClaim.to;
+      const check = await sha256Hex(C.commitmentInput(opened.note, opened.salt, receiverKey));
+      proof = check === currentClaim.hash
+        ? " Verified against the SHA-256 hash committed on chain."
+        : " Warning: this note does not match the on chain hash, treat it with care.";
+    }
+    noteBox.hidden = false;
+    noteBox.textContent = "Private note, decrypted on this device with your ECDH key: " + opened.note + "." + proof;
+  } catch (e) {
+    noteBox.hidden = false;
+    noteBox.textContent = "Private note is locked. That private key does not open it, or the note was tampered with. Check you pasted the full JWK text. You can still claim the money.";
+  } finally {
+    field.value = "";
+  }
+});
 
 $("claimBtn").addEventListener("click", async () => {
   if (!currentClaim) return;

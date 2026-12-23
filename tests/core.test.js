@@ -280,6 +280,88 @@ t("second arena UI wired, dark orbit, no em dash", () => {
   assert.doesNotMatch(html + app + core, /—/);
 });
 
+t("dual predicate proof documents both branches with sender reclaim hashes", () => {
+  const proof = C.dualPredicateProof();
+  assert.equal(proof.network, "Stellar testnet");
+  assert.equal(proof.receiverPredicate, "AND(NOT(before release), before expiry)");
+  assert.equal(proof.senderPredicate, "NOT(before expiry)");
+  assert.equal(proof.rows.length, 4);
+  assert.equal(proof.rows[0].hash, null);
+  assert.match(proof.rows[0].receiver, /op_cannot_claim/);
+  assert.match(proof.rows[0].sender, /op_cannot_claim/);
+  assert.equal(proof.rejected.hash, null);
+  assert.match(proof.rejected.whyNoHash, /no transaction hash/);
+  Object.values(proof.hashes).forEach(h => assert.match(h, /^[0-9a-f]{64}$/));
+  assert.equal(proof.hashes.senderReclaimAfterExpiry, "dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123");
+  assert.equal(proof.hashes.arenaSenderReclaimAfterExpiry, "f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2");
+  assert.match(proof.rows[2].proof, /Sender reclaim/);
+  assert.match(proof.rows[3].proof, /sender reclaim/);
+  /* Truth table agrees with the exact ledger boundary logic. */
+  assert.deepEqual([C.ledgerBoundary(99, 100, 200).receiverCanClaim, C.ledgerBoundary(99, 100, 200).senderCanReclaim], [false, false]);
+  assert.deepEqual([C.ledgerBoundary(150, 100, 200).receiverCanClaim, C.ledgerBoundary(150, 100, 200).senderCanReclaim], [true, false]);
+  assert.deepEqual([C.ledgerBoundary(200, 100, 200).receiverCanClaim, C.ledgerBoundary(200, 100, 200).senderCanReclaim], [false, true]);
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(html.includes('id="dualPredicateProof"'));
+  assert.match(html, /Dual predicate proof, both branches/);
+  assert.match(html, /dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123/);
+  assert.match(html, /f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2/);
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  assert.match(app, /dualPredicateProof/);
+  assert.doesNotMatch(JSON.stringify(proof), /—/);
+});
+t("sponsored reserves explanation proof claims nothing unbuilt", () => {
+  const s = C.sponsoredReservesProof(25, "link");
+  assert.equal(s.implemented, false);
+  assert.equal(s.sponsoredTxHash, null);
+  assert.equal(s.current.receiverGiftFunding, 2);
+  assert.equal(s.current.entryReserveLockedFromSender, 0.5);
+  assert.ok(Math.abs(s.current.totalDebitNow - 27.50002) < 1e-9);
+  assert.equal(s.current.claimIsGasless, false);
+  assert.equal(s.sponsoredPath.sponsorLocksXlm, 1.5);
+  assert.equal(s.sponsoredPath.receiverGiftFunding, 0);
+  assert.ok(Math.abs(s.sponsoredPath.senderDebitEstimate - 25.00004) < 1e-9);
+  assert.match(s.sponsoredPath.operations.join(" "), /beginSponsoringFutureReserves/);
+  assert.match(s.sponsoredPath.operations.join(" "), /endSponsoringFutureReserves/);
+  assert.match(s.sponsoredPath.claimFeeNote, /fee bump/);
+  assert.match(s.proofRequired.join(" "), /testnet transaction hash/);
+  assert.match(s.proofRequired.join(" "), /not a feature/);
+  assert.match(s.risks.join(" "), /revoked/);
+  const addr = C.sponsoredReservesProof(25, "address");
+  assert.equal(addr.sponsoredPath.sponsorLocksXlm, 0.5);
+  assert.equal(addr.current.receiverGiftFunding, 0);
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  assert.ok(html.includes('id="sponsoredProof"'));
+  assert.match(html, /Sponsored reserves, explanation and proof standard/);
+  assert.match(html, /No such hash exists in this build/);
+  assert.match(app, /sponsoredReservesProof/);
+  assert.doesNotMatch(html, /sponsored reserves (are|is) (live|implemented|enabled)/i);
+});
+t("third arena UI wired, dark orbit preserved, no em dash", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const core = fs.readFileSync(path.join(__dirname, "..", "core.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+  ["noteMode", "ecdhWrap", "receiverEcdhKey", "ecdhNote", "claimEcdhWrap", "claimEcdhKey", "claimEcdhBtn",
+   "dualPredicateProof", "dualPredicateOut", "ecdhProof", "ecdhGenBtn", "ecdhPublicOut", "ecdhPrivateOut",
+   "ecdhProofBtn", "ecdhProofOut", "sponsoredProof", "sponsoredOut",
+   "senderBlindedBtn", "senderBlindedCopy", "receiverBlindedBtn", "receiverBlindedCopy"]
+    .forEach(id => assert.ok(html.includes('id="' + id + '"'), id));
+  assert.match(app, /encryptNoteEcdh/); assert.match(app, /decryptNoteEcdh/);
+  assert.match(app, /generateEcdhNoteKeyPair/); assert.match(app, /blindedNotification/);
+  assert.match(app, /orbitsend-blinded-reminder\.ics/);
+  assert.match(html, /ECDH note option, implemented/);
+  assert.match(html, /Blinded reminder/);
+  assert.match(html, /detail free, not anonymous/);
+  assert.doesNotMatch(app, /localStorage\.setItem\([^)]*(ecdh|privateKeyJwk|claimEcdh)/i);
+  assert.doesNotMatch(app, /console\.(log|info|warn|error)\([^)]*(privateKeyJwk|claimEcdh|receiverEcdhKey)/);
+  assert.match(css, /--bg:#05050a/);
+  assert.doesNotMatch(html + app + core, /—/);
+  const v = C.validateSend({ name: "Mama", amount: 5, windowId: "week", note: "hi", noteMode: "ecdh", receiverEcdhKey: " PUBKEY " });
+  assert.equal(v.ok, true); assert.equal(v.noteMode, "ecdh"); assert.equal(v.receiverEcdhKey, "PUBKEY");
+  assert.equal(C.validateSend({ name: "Mama", amount: 5, windowId: "week" }).noteMode, "link");
+});
+
 (async () => {
   const sealed = await C.encryptNote("Vesting tranche 3 of 6, Mama Ìbàdàn", "salt-123");
   n++; console.log("ok note encrypts to AES-GCM ciphertext without plaintext");
@@ -326,5 +408,60 @@ t("second arena UI wired, dark orbit, no em dash", () => {
   assert.equal(await C.verifyNoteCommitment(opened.note + "x", opened.salt, receiver, commitment), false);
   assert.equal(await C.verifyNoteCommitment(opened.note, opened.salt, receiver, ""), false);
   n++; console.log("ok note commitment binds note salt and receiver");
+  const ecdhSpec = C.ECDH_SPEC;
+  assert.equal(ecdhSpec.implemented, true); assert.equal(ecdhSpec.isDefault, false);
+  assert.equal(ecdhSpec.curve, "P-256"); assert.equal(ecdhSpec.x25519Implemented, false);
+  assert.equal(ecdhSpec.stellarEd25519Reuse, false); assert.equal(ecdhSpec.noteKeyInFragment, false);
+  assert.equal(ecdhSpec.linkLeakRevealsNote, false); assert.equal(ecdhSpec.linkLeakRevealsMoney, true);
+  assert.equal(ecdhSpec.senderKnowsNote, true);
+  const receiverPair = await C.generateEcdhNoteKeyPair();
+  const pubBytes = Buffer.from(receiverPair.publicKey.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+  assert.equal(pubBytes.length, 65); assert.equal(pubBytes[0], 4);
+  assert.equal(JSON.parse(receiverPair.privateKeyJwk).crv, "P-256");
+  const ecdhSealed = await C.encryptNoteEcdh("Vesting tranche 3 of 6", "salt-ecdh", receiverPair.publicKey);
+  assert.equal(C.isEcdhNote(ecdhSealed.enc), true);
+  assert.equal(ecdhSealed.enc.alg, "ECDH-P256+HKDF-SHA256+AES-GCM");
+  assert.ok(!ecdhSealed.enc.ct.includes("Vesting"));
+  assert.equal(ecdhSealed.key, undefined, "no note key exists to put in the fragment");
+  const ecdhOpened = await C.decryptNoteEcdh(ecdhSealed.enc, receiverPair.privateKeyJwk);
+  assert.deepEqual(ecdhOpened, { note: "Vesting tranche 3 of 6", salt: "salt-ecdh" });
+  const ecdhLink = C.buildClaimLink("https://example.test/", { b: "abc", s: "SSECRET", a: "25", e: 123, enc: ecdhSealed.enc }, "");
+  assert.doesNotMatch(ecdhLink, /&k=/);
+  assert.equal(C.parseClaimFragment(ecdhLink.slice(ecdhLink.indexOf("#"))).noteKey, "");
+  n++; console.log("ok ECDH note option encrypts to receiver public key, no fragment key");
+  const wrongPair = await C.generateEcdhNoteKeyPair();
+  const ecdhRejects = async (enc, key) => {
+    try { await C.decryptNoteEcdh(enc, key); return false; } catch (e) { return true; }
+  };
+  assert.equal(await ecdhRejects(ecdhSealed.enc, wrongPair.privateKeyJwk), true, "wrong private key");
+  assert.equal(await ecdhRejects(ecdhSealed.enc, ""), true, "missing private key");
+  assert.equal(await ecdhRejects(ecdhSealed.enc, "not json"), true, "damaged private key");
+  assert.equal(await ecdhRejects({ ...ecdhSealed.enc, ct: ecdhSealed.enc.ct.slice(0, -2) + "AA" }, receiverPair.privateKeyJwk), true, "tampered ciphertext");
+  assert.equal(await ecdhRejects({ ...ecdhSealed.enc, epk: wrongPair.publicKey }, receiverPair.privateKeyJwk), true, "swapped ephemeral key");
+  let badPubRejected = false;
+  try { await C.encryptNoteEcdh("x", "y", "badkey"); } catch (e) { badPubRejected = /P-256/.test(e.message); }
+  assert.equal(badPubRejected, true, "bad public key rejected before sending");
+  const ecdhAgain = await C.encryptNoteEcdh("Vesting tranche 3 of 6", "salt-ecdh", receiverPair.publicKey);
+  assert.notEqual(ecdhAgain.enc.epk, ecdhSealed.enc.epk, "fresh ephemeral key per note");
+  assert.notEqual(ecdhAgain.enc.ct, ecdhSealed.enc.ct);
+  n++; console.log("ok ECDH wrong key, tamper and bad public key rejected, ephemeral per note");
+  const blindedMeta = { n: "Mama Secretname", a: "25.5", b: "0000abc123balanceid", category: "vesting", r: 1893370000, e: 1893456000, from: "GSENDERADDRESS", to: "GRECEIVERADDRESS" };
+  const blinded = await C.blindedNotification(blindedMeta, { role: "receiver", nowSeconds: 1893000000 });
+  assert.equal(blinded.prepared, true); assert.equal(blinded.sent, false); assert.equal(blinded.blinded, true);
+  assert.equal(blinded.containsAmount, false); assert.equal(blinded.containsName, false);
+  assert.equal(blinded.containsBalanceId, false); assert.equal(blinded.containsClaimLink, false);
+  assert.equal(blinded.containsSecret, false); assert.equal(blinded.containsNote, false);
+  assert.match(blinded.tag, /^[0-9a-f]{12}$/);
+  assert.doesNotMatch(blinded.ics + blinded.text, /Mama|Secretname|25\.5|0000abc123|vesting|GSENDER|GRECEIVER|#claim=|k=|SSECRET/);
+  assert.match(blinded.ics, /BEGIN:VALARM/); assert.match(blinded.ics, /TRIGGER:-PT15M/);
+  assert.match(blinded.text, /no amount, no name, no balance id/);
+  assert.match(blinded.providerSees, /Generic title/);
+  const blindedAgain = await C.blindedNotification(blindedMeta, { role: "receiver", nowSeconds: 1893000000 });
+  assert.equal(blindedAgain.tag, blinded.tag, "tag is deterministic for the same orbit");
+  const blindedOther = await C.blindedNotification({ ...blindedMeta, b: "ffffotherbalance" }, { nowSeconds: 1893000000 });
+  assert.notEqual(blindedOther.tag, blinded.tag);
+  const blindedSender = await C.blindedNotification(blindedMeta, { role: "sender", nowSeconds: 1893000000 });
+  assert.match(blindedSender.body, /reclaim after expiry/);
+  n++; console.log("ok blinded notification prepared, no secrets or details inside");
   console.log(n + "/" + n + " core tests pass");
 })().catch(e => { console.error(e); process.exit(1); });

@@ -47,7 +47,7 @@ Real proof run, `npm run demo:testnet`:
 ```bash
 npm install
 npm start          # serves http://localhost:4176
-npm test           # 44 core tests
+npm test           # 50 core tests
 npm run demo:testnet   # sealed judge flow, about 2 minutes. Prints hashes
 ```
 
@@ -241,3 +241,76 @@ Still not done, honestly: no live deploy, no DoraHacks submission, Judge
 mode not live verified in a browser after these changes, no demo video,
 Freighter path not live tested, no SAC, no USDC, no mainnet, no sent
 unlock notification. See CHANGELOG.md.
+
+## Third Arena review fixes, 2026-12-23
+
+Four fixes from the third top model review. No deploy, no submission, no
+new on chain claim. Existing dark orbit design, flows and verified
+hashes preserved. Testnet native XLM only, no em dash in product copy.
+
+1. Dual predicate proof document. The Proof section and
+   `dualPredicateProof()` in `core.js` tie each branch to its testnet
+   evidence. Receiver predicate AND(NOT(before release), before expiry),
+   sender predicate NOT(before expiry). Before release both branches
+   rejected, op_cannot_claim, and no hash is invented for a rejected
+   transaction because Stellar does not include it in a ledger. Claim
+   after release:
+   https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08
+   Sender reclaim after expiry, proved twice:
+   https://stellar.expert/explorer/testnet/tx/dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123
+   https://stellar.expert/explorer/testnet/tx/f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2
+   Sealed create and first run hashes are in the same document. Tests
+   check hash formats and that the truth table matches the exact ledger
+   boundary logic.
+2. ECDH note option, implemented and tested, honest about limits. The
+   receiver can make a P-256 key pair on the page, share only the public
+   key, and the sender picks the ECDH note option in the send form. The
+   note is encrypted in the sender browser with a fresh ephemeral key
+   per note: ECDH P-256, HKDF-SHA256, AES-GCM. Ciphertext plus ephemeral
+   public key travel in the link payload, and no note key rides in the
+   fragment. The claim page opens it only when the receiver pastes their
+   private key JWK, used in memory on that device, cleared after use,
+   never stored, logged or sent. A bad public key fails before any
+   transaction is built, so no money moves. Honest limits: P-256 through
+   WebCrypto, not X25519, no reuse of the Stellar ed25519 secret, the
+   sender still knows the note, a leaked link cannot read the note but
+   can still claim the money, and a lost private key locks the note
+   forever while the money claim still works. The link key note stays
+   the default. `ECDH_SPEC`, `generateEcdhNoteKeyPair`,
+   `encryptNoteEcdh` and `decryptNoteEcdh` in `core.js` carry the scheme
+   and the tests: round trip, wrong key, tamper, swapped ephemeral key,
+   bad public key, fresh ephemeral per note, no fragment key.
+3. Sponsored reserves explanation proof. The Security section and
+   `sponsoredReservesProof()` in `core.js` show the exact current maths
+   for a 25 XLM link orbit (27.50002 XLM total debit, 2 XLM receiver
+   funding, 0.5 XLM entry reserve locked and released, claim not
+   gasless), what the sponsored path would change (begin and end
+   sponsoring operations, sponsor locks 1.5 XLM, no gift funding, sender
+   debit about 25.00004 XLM), and the proof standard before anyone may
+   claim it: a testnet hash with the sponsoring operations, a Horizon
+   account record showing sponsored reserves with no gift funding, and a
+   claim or reclaim hash releasing the sponsor liability. Sponsored
+   reserves cover reserves, not fees, so a gasless claim would also need
+   a fee bump. No sponsored transaction hash exists in this build, so
+   sponsored reserves stay a documented mainnet path, not a feature.
+   Revocation and sponsor budget risks are stated on the page.
+4. Blinded notification prepared, no secrets. Sender, receiver and My
+   Orbits can prepare a blinded reminder beside the plain unlock
+   reminder: a calendar file with a 15 minute alert plus copyable text,
+   generic title and body, opening and expiry times, and a one way tag
+   from SHA-256 of the balance id. No amount, no name, no balance id, no
+   addresses, no category, no note, no claim link, no secret. Prepared
+   on the device, sent by nobody, no contact details collected. The
+   calendar provider still sees the generic text and the times, and
+   someone who already knows the balance id could match the tag, so
+   blinded means detail free, not anonymous. `blindedNotification()` in
+   `core.js` is tested for leaks, determinism and sender or receiver
+   wording.
+
+Tests: 50/50 core tests pass.
+
+Still not done, honestly: no live deploy, no DoraHacks submission, Judge
+mode not live verified in a browser after these changes, no demo video,
+Freighter path not live tested, no SAC, no USDC, no mainnet, no
+sponsored reserves transaction, no sent unlock or blinded notification.
+See CHANGELOG.md.

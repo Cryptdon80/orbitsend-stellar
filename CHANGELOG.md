@@ -1,5 +1,45 @@
 # OrbitSend evolution log
 
+## 2026-12-23, third Arena review fixes
+
+Four fixes. No deploy, no submission, no new on chain claim. Existing
+design, flows and verified hashes preserved.
+
+1. Dual predicate proof document in the Proof section and
+   dualPredicateProof() in core.js. Receiver AND(NOT(before release),
+   before expiry), sender NOT(before expiry). Early claim and early
+   reclaim rejected op_cannot_claim with no invented hash. Claim after
+   release c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08.
+   Sender reclaim after expiry proved twice:
+   dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123 and
+   f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2.
+2. ECDH note option implemented and tested. Receiver P-256 key pair made
+   on the page, public key shared, sender encrypts per note with fresh
+   ephemeral ECDH plus HKDF-SHA256 plus AES-GCM, no note key in the link
+   fragment. Claim page opens it with the receiver private key JWK pasted
+   on device, cleared after use, never stored or sent. Bad public key
+   fails before any transaction. Honest: not X25519, no Stellar secret
+   reuse, sender knows the note, leaked link can still claim the money,
+   lost private key locks the note. Link key note stays default.
+3. Sponsored reserves explanation proof. sponsoredReservesProof() and the
+   Security section show current reserve maths, the sponsored operations
+   and sponsor lock of 1.5 XLM in link mode, the fee bump distinction,
+   revocation and budget risks, and the hash based proof standard. No
+   sponsored transaction exists, so it is not claimed as a feature.
+4. Blinded notification prepared, no secrets. Blinded calendar file and
+   copyable text from sender, receiver and My Orbits: generic text,
+   times and a one way tag only. No amount, name, balance id, addresses,
+   note, claim link or secret. Prepared on device, sent by nobody.
+   Detail free, not anonymous, and the page says so.
+
+Tests: 50/50 core tests pass.
+
+Open blockers: live deploy, DoraHacks submission, Judge mode live browser
+verification after these changes, demo video, Freighter live test, SAC or
+USDC or mainnet or sponsored reserves work if ever scoped with real
+contract, trustline and sponsoring hash proof.
+
+
 ## 2026-12-23, second Arena review fixes
 
 Five fixes. No deploy, no submission, no new on chain claim.

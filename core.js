@@ -80,6 +80,8 @@
       amountNumber: amount, window: win || null, release: rel || null,
       releaseAt: release, expiryAt: expiry, note: note,
       receiverMode: mode, receiverAddress: mode === "address" ? address : "",
+      noteMode: input.noteMode === "ecdh" ? "ecdh" : "link",
+      receiverEcdhKey: String(input.receiverEcdhKey || "").trim(),
       category: category
     };
   }
@@ -467,6 +469,254 @@
   };
   function proofScope() { return Object.assign({}, PROOF_SCOPE); }
 
+  /* Dual predicate proof, documented from the verified testnet runs.
+     One claimable balance, two claimants, two predicates. The receiver
+     branch and the sender reclaim branch are each proved by a landed
+     transaction hash, and each early attempt is proved by a network
+     rejection. A rejected transaction is not included in a ledger, so
+     there is no hash for it and none is invented here. Judge mode and
+     npm run demo:testnet repeat both rejections live. */
+  var DUAL_PREDICATE_PROOF = {
+    network: "Stellar testnet",
+    receiverPredicate: "AND(NOT(before release), before expiry)",
+    senderPredicate: "NOT(before expiry)",
+    plainEnglish: "Receiver can claim at or after release and before expiry. Sender can reclaim only at or after expiry. Before those moments the network itself rejects the claim, OrbitSend cannot override it.",
+    rows: [
+      { moment: "Before release", receiver: "rejected, op_cannot_claim", sender: "rejected, op_cannot_claim", hash: null,
+        proof: "Sealed judge run: early claim and early reclaim both rejected by the network. No hash exists for a rejected transaction." },
+      { moment: "At or after release, before expiry", receiver: "allowed", sender: "rejected, op_cannot_claim",
+        hash: "c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08",
+        proof: "Receiver claimed after opening and the link key was retired in the same transaction. Receiver balance 26.99997 XLM." },
+      { moment: "At or after expiry, nobody claimed", receiver: "closed", sender: "allowed, reclaim",
+        hash: "dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123",
+        proof: "Sender reclaim branch landed: second orbit, 5 XLM, returned to the sender by the NOT(before expiry) predicate." },
+      { moment: "At or after expiry, second run", receiver: "closed", sender: "allowed, reclaim",
+        hash: "f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2",
+        proof: "Arena review proof run repeated the sender reclaim after expiry, so the branch is proved twice on testnet." }
+    ],
+    hashes: {
+      sealedCreate: "48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d",
+      claimAfterRelease: "c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08",
+      senderReclaimAfterExpiry: "dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123",
+      arenaCreate: "40161636e629bea4be8b01a02569fa6c835718b651507fc6ccb8ac764cf89e4b",
+      arenaClaimAfterRelease: "3556ff34c9572793e20d04740a49c0f915a6a4ffffbf0b24dd38e949a2003572",
+      arenaSenderReclaimAfterExpiry: "f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2",
+      firstCreate: "48f62195eb15b4e3f6c5cedc6158d1b40f079b2081685b4b7cbf5b1bd444c2d9",
+      firstClaim: "ea612cff4a38e3f338f3d5ce03f0475b036a800e5792333740ce73a11163d15a"
+    },
+    rejected: {
+      earlyClaim: "op_cannot_claim", earlyReclaim: "op_cannot_claim", hash: null,
+      whyNoHash: "Stellar does not include a rejected transaction in a ledger, so there is no transaction hash to link. The rejection is repeatable live in Judge mode."
+    },
+    repeat: "npm run demo:testnet, or press Judge mode on the page. Both create a sealed orbit, attempt early claim and early reclaim, claim at opening, then reclaim an unclaimed orbit after expiry."
+  };
+  function dualPredicateProof() { return JSON.parse(JSON.stringify(DUAL_PREDICATE_PROOF)); }
+
+  /* ECDH note option, implemented as an alternative to the link key.
+     The receiver first makes a P-256 key pair on their own device and
+     shares only the public key. The sender makes a fresh ephemeral
+     P-256 pair per note, runs ECDH, feeds the shared secret through
+     HKDF-SHA256, and AES-GCM encrypts the same JSON note plus salt.
+     The link then carries ciphertext plus the ephemeral public key,
+     and no note key in the fragment at all. Honest limits: this is
+     P-256 through WebCrypto, not X25519. It does not reuse the Stellar
+     ed25519 secret, that conversion is not implemented. The sender
+     still knows the note they wrote. A leaked link alone no longer
+     reveals the note, but the link is still a bearer link for the
+     money. A lost receiver private key locks the note forever. The
+     money claim never depends on the note. */
+  var ECDH_SPEC = {
+    version: 2, implemented: true, isDefault: false,
+    algorithm: "ECDH-P256+HKDF-SHA256+AES-GCM",
+    curve: "P-256", x25519Implemented: false, stellarEd25519Reuse: false,
+    publicKeyBytes: 65, publicKeyFormat: "uncompressed P-256 point, base64url, shared by the receiver before sending",
+    privateKeyFormat: "JWK JSON, kept by the receiver offline, pasted at claim time, never stored or sent by this app",
+    ephemeralPerNote: true, hkdf: "HKDF-SHA256, 16 byte random salt stored in the payload, info OrbitSend ECDH note v2",
+    ivBytes: 12, tagBits: 128,
+    noteKeyInFragment: false,
+    linkLeakRevealsNote: false, linkLeakRevealsMoney: true,
+    senderKnowsNote: true,
+    lostPrivateKey: "note stays locked forever, there is no reset. The money claim still works.",
+    compromiseNote: "Ephemeral sender keys protect past notes if a sender device leaks later. If the receiver private key leaks, every note sent to that public key can be opened."
+  };
+  function isEcdhNote(enc) { return !!(enc && enc.alg === ECDH_SPEC.algorithm && enc.epk && enc.salt && enc.iv && enc.ct); }
+  function generateEcdhNoteKeyPair() {
+    var c = subtleCrypto();
+    return c.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])
+      .then(function (pair) {
+        return Promise.all([
+          c.subtle.exportKey("raw", pair.publicKey),
+          c.subtle.exportKey("jwk", pair.privateKey)
+        ]).then(function (parts) {
+          return {
+            publicKey: bytesToB64url(new Uint8Array(parts[0])),
+            privateKeyJwk: JSON.stringify(parts[1]),
+            curve: "P-256"
+          };
+        });
+      });
+  }
+  function importEcdhPublic(publicKeyB64url) {
+    var c = subtleCrypto();
+    var raw;
+    try { raw = b64urlToBytes(String(publicKeyB64url || "").trim()); }
+    catch (e) { return Promise.reject(new Error("That ECDH public key is damaged.")); }
+    if (raw.length !== 65 || raw[0] !== 4)
+      return Promise.reject(new Error("That is not a P-256 ECDH public key. Ask the receiver to share the public key from OrbitSend, in full."));
+    return c.subtle.importKey("raw", raw, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  }
+  function ecdhAesKey(sharedBits, saltBytes) {
+    var c = subtleCrypto();
+    return c.subtle.importKey("raw", sharedBits, "HKDF", false, ["deriveKey"])
+      .then(function (hkdfKey) {
+        return c.subtle.deriveKey(
+          { name: "HKDF", hash: "SHA-256", salt: saltBytes, info: new TextEncoder().encode("OrbitSend ECDH note v2") },
+          hkdfKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      });
+  }
+  function encryptNoteEcdh(note, salt, receiverPublicKeyB64url) {
+    var c = subtleCrypto();
+    var iv = c.getRandomValues(new Uint8Array(12));
+    var hkdfSalt = c.getRandomValues(new Uint8Array(16));
+    var plain = new TextEncoder().encode(JSON.stringify({ note: String(note || ""), salt: String(salt || "") }));
+    return Promise.all([
+      importEcdhPublic(receiverPublicKeyB64url),
+      c.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])
+    ]).then(function (parts) {
+      var receiverPublic = parts[0], ephemeral = parts[1];
+      return c.subtle.deriveBits({ name: "ECDH", public: receiverPublic }, ephemeral.privateKey, 256)
+        .then(function (shared) { return ecdhAesKey(shared, hkdfSalt); })
+        .then(function (aesKey) { return c.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, plain); })
+        .then(function (ct) {
+          return c.subtle.exportKey("raw", ephemeral.publicKey).then(function (epkRaw) {
+            return { enc: {
+              v: 2, alg: ECDH_SPEC.algorithm,
+              epk: bytesToB64url(new Uint8Array(epkRaw)),
+              salt: bytesToB64url(hkdfSalt), iv: bytesToB64url(iv),
+              ct: bytesToB64url(new Uint8Array(ct))
+            } };
+          });
+        });
+    });
+  }
+  function decryptNoteEcdh(enc, privateKeyJwk) {
+    if (!isEcdhNote(enc)) return Promise.reject(new Error("No ECDH encrypted note in this link."));
+    if (!privateKeyJwk) return Promise.reject(new Error("Paste your ECDH private key to open this note. It stays on this device."));
+    var c;
+    try { c = subtleCrypto(); } catch (e) { return Promise.reject(e); }
+    var jwk = privateKeyJwk;
+    if (typeof jwk === "string") {
+      try { jwk = JSON.parse(jwk.trim()); }
+      catch (e) { return Promise.reject(new Error("That ECDH private key is damaged. Paste the full JWK text you saved.")); }
+    }
+    return c.subtle.importKey("jwk", jwk, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"])
+      .then(function (privateKey) {
+        return importEcdhPublic(enc.epk).then(function (ephemeralPublic) {
+          return c.subtle.deriveBits({ name: "ECDH", public: ephemeralPublic }, privateKey, 256);
+        });
+      })
+      .then(function (shared) { return ecdhAesKey(shared, b64urlToBytes(enc.salt)); })
+      .then(function (aesKey) {
+        return c.subtle.decrypt({ name: "AES-GCM", iv: b64urlToBytes(enc.iv) }, aesKey, b64urlToBytes(enc.ct));
+      })
+      .then(function (plain) {
+        var parsed = JSON.parse(new TextDecoder().decode(plain));
+        if (!parsed || typeof parsed.note !== "string") throw new Error("Decrypted note is damaged.");
+        return { note: parsed.note, salt: String(parsed.salt || "") };
+      });
+  }
+
+  /* Sponsored reserves, explanation and proof standard. This build does
+     not submit sponsored operations, so there is no sponsored
+     transaction hash and none is claimed. What exists today is the
+     exact reserve maths in costBreakdown. What sponsored reserves
+     would change, and what proof a judge should demand before anyone
+     claims it, is stated here once so page, tests and README agree. */
+  function sponsoredReservesProof(amountNumber, receiverMode) {
+    var cost = costBreakdown(amountNumber, receiverMode);
+    var sponsorLocks = receiverMode === "address" ? ENTRY_RESERVE : 2 * BASE_RESERVE + ENTRY_RESERVE;
+    var sponsoredOps = receiverMode === "address" ? 3 : 4;
+    return {
+      implemented: false, network: "Stellar testnet", sponsoredTxHash: null,
+      current: {
+        receiverGiftFunding: cost.receiverFunding,
+        accountMinimumLocked: cost.accountMinimum,
+        entryReserveLockedFromSender: cost.entryReserveLocked,
+        totalDebitNow: cost.totalDebit,
+        claimFeeEstimate: cost.claimFeeEstimate,
+        claimFeePayer: cost.claimFeePayer,
+        claimIsGasless: false
+      },
+      sponsoredPath: {
+        operations: ["beginSponsoringFutureReserves", receiverMode === "address" ? "createClaimableBalance, sponsored" : "createAccount plus createClaimableBalance, sponsored", "endSponsoringFutureReserves"],
+        sponsorLocksXlm: sponsorLocks,
+        receiverGiftFunding: 0,
+        senderDebitEstimate: amountNumber + sponsoredOps * FEE_PER_OP,
+        reservesReleased: "Account and entry reserves return to the sponsor when the balance is claimed or reclaimed and the sponsored entries close.",
+        claimFeeNote: "Sponsored reserves cover reserves, not network fees. A gasless claim would also need a fee bump transaction from a sponsor, which is separate and also not implemented here."
+      },
+      proofRequired: [
+        "A testnet transaction hash whose operations include beginSponsoringFutureReserves and endSponsoringFutureReserves around the sponsored creation.",
+        "A Horizon account record for the receiver showing the sponsored reserves, with no 2 XLM gift funding payment.",
+        "A claim or reclaim hash after which the sponsor reserve liability is released.",
+        "Until those hashes exist and can be opened, sponsored reserves stay a documented mainnet path, not a feature."
+      ],
+      risks: [
+        "The sponsor locks real XLM for every orbit until claim or reclaim, so a sponsor needs a reserve budget and abuse limits.",
+        "Sponsorship can be revoked by the sponsor under Stellar rules, which can leave an account below its minimum if it holds nothing else.",
+        "On mainnet a sponsor is a business with costs. OrbitSend would need a flat fee after claim completion is validated, stated before sending."
+      ],
+      explanation: feeExplanation(receiverMode)
+    };
+  }
+
+  /* Blinded notification, prepared locally, no secrets and no details.
+     The plain unlock reminder names the amount and receiver, which is
+     handy on a private calendar and too revealing on a shared or synced
+     one. The blinded version carries only a generic title, the opening
+     and expiry times, and a one way tag derived from the balance id.
+     No amount, no name, no balance id, no addresses, no category, no
+     note, no claim link, no secret. Still prepared on this device and
+     sent by nobody: there is no server and no push service here. The
+     calendar provider can still see the generic text and the times,
+     and anyone who already knows the balance id could match the tag,
+     so blinded means detail free, not anonymous. */
+  function blindedNotification(meta, options) {
+    meta = meta || {}; options = options || {};
+    var release = Math.floor(meta.r || 0), expiry = Math.floor(meta.e || 0);
+    var at = release || Math.floor(options.nowSeconds || Date.now() / 1000);
+    var role = options.role === "sender" ? "sender" : "receiver";
+    return sha256Hex("orbitsend-blinded|" + String(meta.b || "")).then(function (digest) {
+      var tag = digest.slice(0, 12);
+      var title = "OrbitSend reminder";
+      var body = "A scheduled transfer you are expecting reaches its opening time on Stellar testnet. " +
+        "Open your private claim link, kept separately, and claim before the expiry time in this reminder. " +
+        "This reminder is blinded on purpose: no amount, no name, no balance id and no claim link inside. " +
+        (role === "sender" ? "If nobody claims, the sender can reclaim after expiry." : "If you lost the link, ask the sender to reclaim after expiry and resend.");
+      var lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OrbitSend//Blinded reminder//EN",
+        "BEGIN:VEVENT", "UID:orbitsend-blinded-" + tag + "-" + at + "@orbitsend.local",
+        "DTSTAMP:" + icsDate(Math.floor(options.nowSeconds || Date.now() / 1000)),
+        "DTSTART:" + icsDate(at), "DTEND:" + icsDate(at + 900),
+        "SUMMARY:" + icsEscape(title), "DESCRIPTION:" + icsEscape(body),
+        "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(title), "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR"
+      ];
+      return {
+        prepared: true, sent: false, blinded: true,
+        channel: "blinded calendar file plus copyable text, prepared on this device",
+        tag: tag, title: title, body: body, at: at, expiryAt: expiry,
+        text: title + "\n" + body + "\nOpens: " + new Date(at * 1000).toISOString() +
+          (expiry ? "\nExpires: " + new Date(expiry * 1000).toISOString() : "") + "\nTag: " + tag,
+        ics: lines.join("\r\n") + "\r\n",
+        containsAmount: false, containsName: false, containsBalanceId: false,
+        containsClaimLink: false, containsSecret: false, containsNote: false,
+        tagNote: "Tag is the first 12 hex characters of SHA-256(orbitsend-blinded|balance id). It cannot be reversed to the balance id, but someone who already knows the balance id could match it.",
+        providerSees: "Generic title, generic body, opening and expiry times, and the tag. Nothing else."
+      };
+    });
+  }
+
   /* Recovery kit: plain text the sender or receiver can print or save.
      It never contains a raw private key unless the user explicitly asks
      to include one, and then it carries a warning at the top and beside
@@ -516,7 +766,13 @@
     lines.push("still works with the claim part of the link.");
     lines.push("Unlock reminder: prepare the calendar file from OrbitSend before you close");
     lines.push("the tab. It is made on your device, nothing is sent, and it deliberately");
-    lines.push("does not contain the claim link or any secret.");
+    lines.push("does not contain the claim link or any secret. The blinded reminder goes");
+    lines.push("further: no amount, no name and no balance id, for shared calendars.");
+    if (meta.enc && meta.enc.alg && meta.enc.alg.indexOf("ECDH") === 0) {
+      lines.push("This note uses the ECDH option. It opens only with the receiver ECDH");
+      lines.push("private key, kept offline by the receiver. This kit does not contain it.");
+      lines.push("Lose that private key and the note stays locked. The money claim works.");
+    }
     lines.push("");
     lines.push("If the OrbitSend site is down:");
     lines.push("The money is on Stellar, not on the site. Check the balance at the Horizon");
@@ -562,6 +818,12 @@
     buildClaimLink: buildClaimLink, parseClaimFragment: parseClaimFragment,
     RECOVERY_THREATS: RECOVERY_THREATS, recoveryThreat: recoveryThreat,
     unlockReminder: unlockReminder, PROOF_SCOPE: PROOF_SCOPE, proofScope: proofScope,
+    DUAL_PREDICATE_PROOF: DUAL_PREDICATE_PROOF, dualPredicateProof: dualPredicateProof,
+    ECDH_SPEC: ECDH_SPEC, isEcdhNote: isEcdhNote,
+    generateEcdhNoteKeyPair: generateEcdhNoteKeyPair,
+    encryptNoteEcdh: encryptNoteEcdh, decryptNoteEcdh: decryptNoteEcdh,
+    sponsoredReservesProof: sponsoredReservesProof,
+    blindedNotification: blindedNotification,
     recoveryKitText: recoveryKitText,
     encodeClaim: encodeClaim, decodeClaim: decodeClaim,
     filterOrbits: filterOrbits, totalInOrbit: totalInOrbit,
