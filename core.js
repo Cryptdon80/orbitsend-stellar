@@ -31,6 +31,20 @@
     clientSideOnly: true,
     bypassNote: "Rate, cap and duplicate checks run in this browser against orbits saved in this browser. Clearing storage or using another wallet or SDK bypasses them. They guard against accidents and drain loops on this page, not against a determined sender."
   };
+  /* Bearer claim link warning. One tested source of truth for every
+     surface: create, dashboard, share and claim. */
+  var BEARER_WARNING = {
+    title: "Anyone with this link can claim the money once it opens",
+    points: [
+      "First claim wins, no clawback.",
+      "Treat the link and its QR code like cash.",
+      "Never post it publicly, screenshot it, or forward it.",
+      "Send it privately to the receiver only, in full, including everything after the # sign.",
+      "The sender also knows the link until the receiver claims and the link key is rotated on chain."
+    ],
+    shareGate: "Copy and share stay locked until the sender ticks the bearer warning confirmation."
+  };
+  function canShareClaimLink(acknowledged) { return acknowledged === true; }
   var WINDOWS = [
     { id: "judge", label: "5 minutes, judge mode", seconds: 300 },
     { id: "demo", label: "10 minutes, demo reclaim", seconds: 600 },
@@ -82,6 +96,18 @@
     if (Math.abs(amount * 10000000 - Math.round(amount * 10000000)) > 0.000001)
       return { ok: false, error: "Amount can have at most 7 decimal places, one stroop is the smallest unit." };
     if (mode === "address" && !isStellarAddress(address)) return { ok: false, error: "That receiver address is not a valid Stellar public key (starts with G, 56 characters)." };
+    /* Claim protection. Address mode is recommended when the receiver
+       already has a wallet: no shared secret exists at all. In link mode
+       PIN protection is the safer choice: the claim secret is encrypted
+       under a PIN the sender shares separately, so a leaked link alone
+       cannot claim. Plain link mode stays available for judge mode and
+       old links, and stays labelled bearer cash. */
+    var claimProtection = mode === "address" ? "address" : (input.claimProtection === "pin" ? "pin" : "link");
+    var claimPin = claimProtection === "pin" ? String(input.claimPin || "") : "";
+    if (claimProtection === "pin") {
+      var pinCheck = validateClaimPin(claimPin, input.claimPinConfirm);
+      if (!pinCheck.ok) return { ok: false, code: "pin", error: pinCheck.error };
+    }
     /* Custom dates override the preset selects when supplied. */
     var releaseAt = input.releaseAt ? Math.floor(input.releaseAt) : null;
     var expiryAt = input.expiryAt ? Math.floor(input.expiryAt) : null;
@@ -112,6 +138,7 @@
       amountNumber: amount, window: win || null, release: rel || null,
       releaseAt: release, expiryAt: expiry, note: note,
       receiverMode: mode, receiverAddress: mode === "address" ? address : "",
+      claimProtection: claimProtection, claimPin: claimPin,
       noteMode: input.noteMode === "ecdh" ? "ecdh" : "link",
       receiverEcdhKey: String(input.receiverEcdhKey || "").trim(),
       category: category,
@@ -356,7 +383,7 @@
         : decodeURIComponent(escape(atob(b64)));
       var p = JSON.parse(json);
       if (!p || !p.b || !p.e) return null;
-      if (!p.s && !p.to) return null; /* link mode secret, or address mode target */
+      if (!p.s && !p.to && !p.pinEnc) return null; /* plain link secret, address target, or PIN encrypted secret */
       return p;
     } catch (e) { return null; }
   }
@@ -659,6 +686,127 @@
         if (!parsed || typeof parsed.note !== "string") throw new Error("Decrypted note is damaged.");
         return { note: parsed.note, salt: String(parsed.salt || "") };
       });
+  }
+
+
+  /* PIN protected claim, the bearer link fix. In plain link mode the
+     claim secret rides in the link, so anyone holding the link can
+     claim once it opens. In PIN mode the secret is encrypted on the
+     sender device under a PIN: PBKDF2-HMAC-SHA256, 600,000 iterations,
+     16 byte random salt, AES-GCM 256 with a 12 byte IV. The link then
+     carries only ciphertext (pinEnc). The PIN is never in the link,
+     never stored, never sent to a server, and the sender shares it
+     separately, ideally a different channel. A leaked link alone is
+     useless. Honest limits: a PIN is low entropy. 600,000 iterations
+     makes each guess expensive, but a short or obvious PIN can still
+     be brute forced offline by someone holding the link, so use 8 to
+     12 digits, never a birth year or 123456. Anyone with link plus PIN
+     can claim, including the sender, until claim rotation. A lost PIN
+     has no reset: receiver cannot claim, sender reclaims after expiry.
+     Address mode stays recommended when the receiver has a wallet,
+     because then no shared secret exists at all. Testnet only. */
+  var PIN_CLAIM_SPEC = {
+    version: 1, implemented: true,
+    algorithm: "PBKDF2-HMAC-SHA256+AES-GCM",
+    iterations: 600000, saltBytes: 16, ivBytes: 12, keyBits: 256, tagBits: 128,
+    pinDigitsMin: 6, pinDigitsMax: 12, pinRecommended: "8 to 12 digits, not a birth year, not a sequence",
+    linkAloneCanClaim: false, linkPlusPinCanClaim: true,
+    pinInLink: false, pinStored: false, pinSentToServer: false,
+    sharePinSeparately: true,
+    addressModeRecommended: "If the receiver already has a Stellar wallet, address mode is safest: the orbit is locked to their address and no claim secret is shared at all.",
+    lostPin: "No reset. The receiver cannot claim without the PIN. The sender reclaims after expiry and can send a fresh orbit.",
+    bruteForceNote: "A PIN is low entropy. PBKDF2 at 600,000 iterations makes guessing expensive, it does not make a weak PIN strong. A leaked link plus a weak PIN can still be cracked offline given time.",
+    network: "Stellar testnet, native XLM only"
+  };
+  function validateClaimPin(pin, confirm) {
+    pin = String(pin == null ? "" : pin);
+    if (!/^\d{6,12}$/.test(pin))
+      return { ok: false, error: "Set a claim PIN of 6 to 12 digits. 8 to 12 digits is safer. The receiver needs this PIN, sent separately, to claim." };
+    if (/^(\d)\1+$/.test(pin) || "0123456789".indexOf(pin) !== -1 || "9876543210".indexOf(pin) !== -1)
+      return { ok: false, error: "That PIN is too obvious. Do not use repeats or a sequence like 123456. Pick 8 to 12 digits only you and the receiver know." };
+    if (confirm !== undefined && confirm !== null && String(confirm) !== pin)
+      return { ok: false, error: "The PIN and its confirmation do not match. Type the same PIN twice so the receiver is not locked out." };
+    return { ok: true, digits: pin.length, strength: pin.length >= 8 ? "good length" : "short, 8 to 12 digits is safer" };
+  }
+  function pinAesKey(pin, saltBytes, iterations, usages) {
+    var c = subtleCrypto();
+    return c.subtle.importKey("raw", new TextEncoder().encode(String(pin)), "PBKDF2", false, ["deriveKey"])
+      .then(function (base) {
+        return c.subtle.deriveKey(
+          { name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations: iterations },
+          base, { name: "AES-GCM", length: 256 }, false, usages);
+      });
+  }
+  function encryptClaimSecret(secret, pin) {
+    var check = validateClaimPin(pin);
+    if (!check.ok) return Promise.reject(new Error(check.error));
+    if (!secret) return Promise.reject(new Error("No claim secret to protect."));
+    var c;
+    try { c = subtleCrypto(); } catch (e) { return Promise.reject(e); }
+    var salt = c.getRandomValues(new Uint8Array(PIN_CLAIM_SPEC.saltBytes));
+    var iv = c.getRandomValues(new Uint8Array(PIN_CLAIM_SPEC.ivBytes));
+    var plain = new TextEncoder().encode(JSON.stringify({ s: String(secret) }));
+    return pinAesKey(pin, salt, PIN_CLAIM_SPEC.iterations, ["encrypt"])
+      .then(function (key) { return c.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, plain); })
+      .then(function (ct) {
+        return { pinEnc: {
+          v: 1, alg: PIN_CLAIM_SPEC.algorithm, iter: PIN_CLAIM_SPEC.iterations,
+          salt: bytesToB64url(salt), iv: bytesToB64url(iv),
+          ct: bytesToB64url(new Uint8Array(ct))
+        } };
+      });
+  }
+  function isPinProtectedClaim(payload) {
+    return !!(payload && payload.pinEnc && payload.pinEnc.alg === PIN_CLAIM_SPEC.algorithm &&
+      payload.pinEnc.salt && payload.pinEnc.iv && payload.pinEnc.ct && !payload.s);
+  }
+  function decryptClaimSecret(pinEnc, pin) {
+    if (!pinEnc || pinEnc.alg !== PIN_CLAIM_SPEC.algorithm || !pinEnc.salt || !pinEnc.iv || !pinEnc.ct)
+      return Promise.reject(new Error("This link is not PIN protected, or its PIN data is damaged."));
+    if (!pin) return Promise.reject(new Error("Enter the PIN the sender gave you separately. The link alone cannot claim."));
+    var iterations = Math.floor(pinEnc.iter || PIN_CLAIM_SPEC.iterations);
+    if (!(iterations >= 100000 && iterations <= 5000000))
+      return Promise.reject(new Error("This link PIN data is damaged. Ask the sender to resend the full link."));
+    var c;
+    try { c = subtleCrypto(); } catch (e) { return Promise.reject(e); }
+    return pinAesKey(pin, b64urlToBytes(pinEnc.salt), iterations, ["decrypt"])
+      .then(function (key) {
+        return c.subtle.decrypt({ name: "AES-GCM", iv: b64urlToBytes(pinEnc.iv) }, key, b64urlToBytes(pinEnc.ct));
+      })
+      .then(function (plain) {
+        var parsed = JSON.parse(new TextDecoder().decode(plain));
+        if (!parsed || typeof parsed.s !== "string" || !parsed.s) throw new Error("damaged");
+        return parsed.s;
+      })
+      .catch(function () {
+        throw new Error("Wrong PIN, or this link was tampered with. Check the PIN the sender sent separately and try again. Nothing was claimed.");
+      });
+  }
+  function claimProtectionInfo(mode) {
+    if (mode === "pin") return {
+      mode: "pin", label: "PIN protected link",
+      headline: "Link alone is useless. PIN sent separately unlocks the claim.",
+      points: [
+        "The claim secret is encrypted with the PIN on the sender device, PBKDF2 plus AES-GCM.",
+        "Send the link and the PIN in separate messages, ideally different channels. Never together.",
+        "Anyone with both link and PIN can claim once it opens, including the sender, until claim rotation.",
+        "Lost PIN has no reset. Receiver cannot claim, sender reclaims after expiry."
+      ]
+    };
+    if (mode === "address") return {
+      mode: "address", label: "Receiver address, recommended",
+      headline: "Safest when the receiver has a wallet. No shared secret at all.",
+      points: [
+        "The orbit is locked to the receiver Stellar address on chain.",
+        "Only that wallet can claim. There is no claim link secret to leak.",
+        "Check the address twice. A wrong address means only that address can claim, sender reclaims after expiry."
+      ]
+    };
+    return {
+      mode: "link", label: "Plain claim link, bearer cash",
+      headline: "Anyone with this link can claim the money once it opens.",
+      points: BEARER_WARNING.points.slice()
+    };
   }
 
   /* Sponsored reserves, explanation and proof standard. This build does
@@ -1012,9 +1160,20 @@
     if (meta.b) lines.push("Verify balance on Horizon: " + horizonBalance(meta.b));
     lines.push("");
     if (options.claimLink) {
-      lines.push("Claim link (bearer link, treat like cash):");
-      lines.push(options.claimLink);
-      lines.push("Anyone holding the full link can claim once it opens, until expiry. Keep it private.");
+      if (meta.pinProtected) {
+        lines.push("Claim link (PIN protected, the link alone is useless):");
+        lines.push(options.claimLink);
+        lines.push("The claim secret inside this link is encrypted with a PIN. This kit");
+        lines.push("does not contain the PIN and OrbitSend never sees it. Send the PIN to");
+        lines.push("the receiver separately, never in the same message as the link. Anyone");
+        lines.push("with both the link and the PIN can claim once it opens. A lost PIN");
+        lines.push("cannot be reset: the receiver cannot claim and the sender reclaims");
+        lines.push("after expiry, then can send a fresh orbit.");
+      } else {
+        lines.push("Claim link (bearer link, treat like cash):");
+        lines.push(options.claimLink);
+        lines.push("Anyone holding the full link can claim once it opens, until expiry. Keep it private.");
+      }
       lines.push("Copy the whole link including everything after the # sign. A shortened or");
       lines.push("truncated link loses the claim secret and the private note key.");
     } else {
@@ -1045,7 +1204,9 @@
     lines.push("The money is on Stellar, not on the site. Check the balance at the Horizon");
     lines.push("link above or on stellar.expert. To claim without the site, decode the");
     lines.push("claim= token from the link (base64url JSON) on your own device, offline if");
-    lines.push("you can, because it contains the receiver secret. Then submit a");
+    lines.push("you can. A plain link contains the receiver secret. A PIN protected link");
+    lines.push("contains only the PIN encrypted secret, decrypt it with the PIN first");
+    lines.push("(PBKDF2-HMAC-SHA256, 600000 iterations, then AES-GCM). Then submit a");
     lines.push("claimClaimableBalance operation for the balance id above, signed by that");
     lines.push("receiver key, with any Stellar wallet or SDK on testnet. To reclaim, the");
     lines.push("sender submits the same operation signed by the sender wallet, at or after");
@@ -1302,6 +1463,9 @@
     ECDH_SPEC: ECDH_SPEC, isEcdhNote: isEcdhNote,
     generateEcdhNoteKeyPair: generateEcdhNoteKeyPair,
     encryptNoteEcdh: encryptNoteEcdh, decryptNoteEcdh: decryptNoteEcdh,
+    PIN_CLAIM_SPEC: PIN_CLAIM_SPEC, validateClaimPin: validateClaimPin,
+    encryptClaimSecret: encryptClaimSecret, decryptClaimSecret: decryptClaimSecret,
+    isPinProtectedClaim: isPinProtectedClaim, claimProtectionInfo: claimProtectionInfo,
     sponsoredReservesProof: sponsoredReservesProof,
     refundEconomics: refundEconomics,
     REFUND_LIFECYCLE_PROOF: REFUND_LIFECYCLE_PROOF,
@@ -1312,6 +1476,7 @@
     formalThreatModel: formalThreatModel,
     blindedNotification: blindedNotification,
     SAFEGUARDS: SAFEGUARDS, feeEconomics: feeEconomics,
+    BEARER_WARNING: BEARER_WARNING, canShareClaimLink: canShareClaimLink,
     idempotencyKey: idempotencyKey, safeguardCheck: safeguardCheck,
     auditReadiness: auditReadiness,
     recoveryKitText: recoveryKitText,

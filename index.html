@@ -50,7 +50,7 @@
       <ul class="checks">
         <li>Micro vesting, savings locks, milestone payouts, birthday, rent, school fees</li>
         <li>Irrevocable until expiry: no early claim, no early reclaim, network enforced</li>
-        <li>Receiver needs no wallet or seed phrase first, one private claim link</li>
+        <li>Receiver needs no wallet first. PIN protected claim link, link alone is useless, or address mode if they have a wallet</li>
         <li>Private note encrypted on your device, key only in the link fragment</li>
         <li>Every step is a real testnet transaction, fees and reserves shown first</li>
       </ul>
@@ -79,7 +79,9 @@
         <canvas id="qrPattern" width="120" height="120" aria-label="QR code for the claim link"></canvas>
         <div class="qr-copy">
           <strong><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>Claim link</strong>
-          <p id="dashLinkState">Your claim link and its QR code appear here after you send. Share the link privately, like cash in an envelope.</p>
+          <p id="dashLinkState">Your claim link and its QR code appear here after you send.</p>
+          <div class="bearer-banner amber compact" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div><strong>This link is cash</strong><ul><li>Anyone holding it can claim once it opens.</li><li>Do not post it publicly or screenshot it.</li></ul></div></div>
+          <label class="ack share-ack"><input type="checkbox" id="dashShareAck"> I understand anyone with this link can claim. I will share it privately only.</label>
           <button class="btn primary small" id="dashCopy" type="button">Copy claim link</button>
           <p class="qr-label" id="qrLabel">Real scannable QR code once your link exists.</p>
         </div>
@@ -150,13 +152,34 @@
           <label>Receiver
             <select id="receiverMode">
               <option value="link">No wallet yet, claim link</option>
-              <option value="address">Already has a wallet address</option>
+              <option value="address">Has a wallet address, recommended</option>
             </select>
           </label>
         </div>
-        <label id="addressWrap" hidden>Receiver Stellar address
+        <label id="addressWrap" hidden>Receiver Stellar address, recommended, no shared secret
           <input id="receiverAddress" autocomplete="off" placeholder="G..." maxlength="56">
         </label>
+        <p class="note" id="addressNote" hidden>Address mode is recommended when the receiver has a wallet. The orbit locks to their address on chain. Only that wallet can claim. There is no claim link secret to leak. Check the address twice.</p>
+        <div id="pinWrap">
+          <label>Claim protection
+            <select id="claimProtection">
+              <option value="pin" selected>PIN protected link, recommended. Link alone is useless</option>
+              <option value="link">Plain link only. Anyone with the link can claim, like cash</option>
+            </select>
+          </label>
+          <div id="pinFields">
+            <div class="row fields">
+              <label>Claim PIN, 8 to 12 digits best
+                <input id="claimPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="8 to 12 digits" maxlength="12">
+              </label>
+              <label>Type PIN again
+                <input id="claimPinConfirm" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Same PIN" maxlength="12">
+              </label>
+            </div>
+            <div class="bearer-banner amber compact" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div><strong>Send the PIN separately, never with the link</strong><ul><li>The claim secret is encrypted with this PIN on your device. A leaked link alone cannot claim.</li><li>Send link in one message, PIN in another, ideally a different channel.</li><li>Anyone with link plus PIN can claim once it opens, including you, until claim rotation.</li><li>Lost PIN has no reset. Receiver cannot claim, you reclaim after expiry.</li></ul></div></div>
+          </div>
+          <p class="note" id="plainLinkNote" hidden>Plain link chosen. Anyone who gets this link can claim the money once it opens. PIN protection is safer, and address mode is safest if the receiver has a wallet.</p>
+        </div>
         <div class="row fields">
           <label>Time capsule, when it opens
             <select id="releaseId"></select>
@@ -189,27 +212,31 @@
         <p class="note" id="ecdhNote" hidden>ECDH option: the note is encrypted to the receiver public key with a fresh ephemeral key per note, ECDH P-256 plus HKDF-SHA256 plus AES-GCM, all in your browser. A leaked link alone cannot read the note, but the link is still a bearer link for the money. The receiver opens the note with their private key, kept offline. Lose that private key and the note stays locked. This does not reuse any Stellar secret key.</p>
         <div class="review" id="reviewBox" aria-live="polite"></div>
         <p class="note">Anti-drain safeguards run before signing: 1,000 XLM cap per orbit, 365 day maximum lock, duplicate guard for 10 minutes, at most 10 orbits and 2,000 XLM per hour from this browser. Warnings for large, small-overhead, long-lock and short-window orbits appear in the review above. <a href="#fees">Fee economics and safeguards in full</a>.</p>
-        <label class="ack"><input type="checkbox" id="ackRisk"> I understand the claim link is like cash. Anyone holding it, including me, can claim once it opens, until expiry.</label>
+        <div class="bearer-banner red" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div><strong>Before you send: the claim link is cash</strong><ul><li>Anyone who gets this link can claim the money once it opens. First claim wins, no clawback.</li><li>Treat it like cash. Never post it publicly, screenshot it, or forward it.</li><li>Send it privately to the receiver only, in full, including everything after the # sign.</li><li>The sender also knows the link until the receiver claims and the link key is rotated on chain.</li></ul></div></div>
+        <label class="ack"><input type="checkbox" id="ackRisk"> I understand the risk. Plain link: anyone holding it can claim. PIN link: anyone with link plus PIN can claim, and a lost PIN has no reset. I will send the PIN separately.</label>
         <button class="btn primary big" id="sendBtn" type="submit" disabled>Create the orbit</button>
         <p class="status" id="sendStatus" role="status"></p>
       </form>
     </div>
     <div class="card link-card" id="linkCard" hidden>
       <div class="card-top"><h3>Claim link for <span id="linkName"></span></h3><span class="chip lime" id="linkCountdown"></span></div>
+      <div class="bearer-banner red" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div><strong id="shareBannerTitle">Stop. Anyone with this link can take the money</strong><ul><li>Anyone who gets this link can claim the money once it opens. First claim wins, no clawback.</li><li>Treat it like cash. Never post it publicly, screenshot it, or forward it.</li><li>Send it privately to the receiver only, in full, including everything after the # sign.</li><li>The sender also knows the link until the receiver claims and the link key is rotated on chain.</li></ul></div></div>
+      <div class="bearer-banner amber" id="pinShareBox" role="alert" hidden><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div><strong>PIN protected. This link alone is useless</strong><ul><li>Now send the PIN separately. Never in the same message as this link.</li><li>The PIN is not in the link, not stored here, and OrbitSend never sees it.</li><li>Anyone with link plus PIN can claim once it opens. Keep both private.</li></ul></div></div>
       <div class="link-grid">
         <div>
           <canvas id="qrPatternLarge" width="180" height="180" aria-label="QR code for the claim link"></canvas>
-          <p class="qr-label">Scan to open the claim page. Treat the QR like the link, it carries the claim secret.</p>
+          <p class="qr-label" id="qrLargeLabel">Scan to open the claim page. Treat the QR like the link, it carries the claim secret.</p>
         </div>
         <div class="link-main">
           <p class="mono break" id="claimLink"></p>
+          <label class="ack share-ack"><input type="checkbox" id="shareAck"> <span id="shareAckText">I understand this link is like cash. Anyone holding it can claim once it opens, including the sender until claim rotation. I will send it privately to the receiver only and never post it publicly.</span></label>
           <div class="row">
-            <button class="btn primary" id="copyLink">Copy claim link</button>
-            <a class="btn ghost" id="whatsLink" target="_blank" rel="noopener">Share on WhatsApp</a>
+            <button class="btn primary" id="copyLink" disabled>Copy claim link</button>
+            <a class="btn ghost" id="whatsLink" target="_blank" rel="noopener" aria-disabled="true">Share on WhatsApp</a>
             <a class="btn ghost" id="openLink" href="#claim">Open it as the receiver</a>
             <a class="btn ghost" id="createTxLink" target="_blank" rel="noopener">View create transaction</a>
           </div>
-          <p class="warn">Anyone holding this link can claim once it opens, like cash in an envelope. Send it privately and copy it in full, including everything after the # sign: that fragment carries the claim secret and the private note key, and browsers do not send fragments to servers. A lost link means the receiver cannot claim, and you reclaim after expiry. Download the recovery kit now and store it privately. Prepare the unlock reminder too: it is a calendar file made on this device, nothing is sent, and it deliberately leaves the claim link out.</p>
+          <p class="warn" id="shareWarn">Anyone holding this link can claim once it opens, like cash in an envelope. Send it privately and copy it in full, including everything after the # sign: that fragment carries the claim secret and the private note key, and browsers do not send fragments to servers. A lost link means the receiver cannot claim, and you reclaim after expiry. Download the recovery kit now and store it privately. Prepare the unlock reminder too: it is a calendar file made on this device, nothing is sent, and it deliberately leaves the claim link out.</p>
           <div class="row kit-row">
             <button class="btn ghost" id="senderKitBtn" type="button">Download recovery kit</button>
             <button class="btn ghost" id="senderKitPrint" type="button">Print recovery kit</button>
@@ -263,6 +290,15 @@
     <div class="card claim-card">
       <div class="card-top"><h3 id="claimTitle">No claim link loaded</h3><span class="chip" id="claimChip">Waiting</span></div>
       <p id="claimBody">Create an orbit above, or open a claim link someone sent you.</p>
+      <div class="bearer-banner amber" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div><strong>Keep this link secret</strong><ul><li>Anyone else who gets it can claim the money once it opens, before you. First claim wins.</li><li>Do not forward it, post it, or screenshot it. The QR code is the link too.</li><li>The sender knows the link until you claim. Claiming rotates the link key on chain and retires it.</li></ul></div></div>
+      <div id="claimPinWrap" hidden>
+        <div class="bearer-banner amber compact" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div><strong>This claim is PIN protected</strong><ul><li>The link alone cannot claim. Enter the PIN the sender sent separately.</li><li>The PIN is checked on this device only. It is never stored or sent.</li><li>Wrong PIN claims nothing. Lost PIN has no reset, sender reclaims after expiry.</li></ul></div></div>
+        <label>Claim PIN from the sender, sent separately
+          <input id="claimPinInput" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter PIN" maxlength="12">
+        </label>
+        <button class="btn primary" id="claimPinBtn" type="button">Unlock claim with PIN</button>
+        <p class="status" id="claimPinStatus" role="status"></p>
+      </div>
       <p class="claim-note" id="claimNote" hidden></p>
       <div id="claimEcdhWrap" hidden>
         <label>Your ECDH private key, JWK text you saved offline. Used on this device only, never stored or sent
@@ -366,7 +402,7 @@
     </div>
     <div class="steps">
       <article><span>1</span><h3>Create and seal</h3><p>One transaction funds the receiver account and creates the claimable balance. Receiver may claim only at or after release and before expiry. Sender may claim only at or after expiry. Stellar predicates enforce all three moments.</p></article>
-      <article><span>2</span><h3>Share and wait</h3><p>Share the claim link or QR privately, in full. The private note is AES-GCM encrypted on the sender device: ciphertext in the link, key only in the fragment, SHA-256 hash commitment on chain. Amounts, addresses and times are public. Sealed means time locked, not hidden.</p></article>
+      <article><span>2</span><h3>Share and wait</h3><p>Share the claim link or QR privately, in full. <strong>Anyone holding it can claim once it opens, like cash. Never post it publicly.</strong> The private note is AES-GCM encrypted on the sender device: ciphertext in the link, key only in the fragment, SHA-256 hash commitment on chain. Amounts, addresses and times are public. Sealed means time locked, not hidden.</p></article>
       <article><span>3</span><h3>Claim or reclaim</h3><p>Receiver claims and the link key is retired in the same transaction. Nobody claims, the sender reclaims after expiry. Early claim and early reclaim are rejected by the network, try Judge mode.</p></article>
     </div>
     <div class="honest">
@@ -374,7 +410,7 @@
       <ul>
         <li>Built for micro vesting tranches, savings locks, milestone payouts, and dated money like birthday, rent and school fees. Each tranche or milestone is its own orbit with its own dates.</li>
         <li>Testnet only in this build, XLM only. USDC needs a trustline on the receiver account before claiming.</li>
-        <li>The claim link is a bearer link. Until claimed, anyone with the link, including the sender, can claim once it opens. Production path is recipient bound authorization with a passkey and one time code.</li>
+        <li>Plain claim link is a bearer link: anyone with it, including the sender, can claim once it opens. PIN protected link fixes the leak: the claim secret is encrypted with a PIN sent separately, so the link alone is useless. Anyone with link plus PIN can still claim, and a weak PIN can be brute forced offline given time, so use 8 to 12 digits. Address mode is recommended when the receiver has a wallet, no shared secret at all.</li>
         <li>A time lock cannot verify delivery of work, identity, or anything off chain. A milestone payout opens on the agreed date, not on proof of delivery. This is not a will, inheritance or estate tool.</li>
         <li>Lost link: the receiver cannot claim and there is no reset. The sender reclaims after expiry. That is why every orbit has a printable recovery kit.</li>
         <li>No OrbitSend server, database, custody or analytics. Horizon testnet is the only backend. Testnet resets can erase old proof, so hashes are rechecked before judging.</li>
@@ -401,6 +437,19 @@
         <li>The claim is not gasless. In link mode the receiver account pays about 0.00002 XLM (claim plus key rotation) out of the 2 XLM funding the sender already sent. In address mode the receiver pays about 0.00001 XLM from their own account. Reclaim costs the sender about 0.00001 XLM.</li>
         <li>Sponsored reserves are the mainnet path: a sponsor covers the receiver account and entry reserves so no gift funding is needed. Not implemented in this testnet build, and this page will not claim otherwise.</li>
       </ul>
+    </div>
+
+    <div class="card demo-card" id="pinClaim">
+      <div class="card-top"><h3>PIN protected claim, link alone is useless</h3><span class="chip violet">PBKDF2 plus AES-GCM</span></div>
+      <ul class="spec-list">
+        <li>Sender sets an 8 to 12 digit PIN. The claim secret is encrypted on the sender device: PBKDF2-HMAC-SHA256, 600,000 iterations, 16 byte salt, AES-GCM 256. The link carries only ciphertext.</li>
+        <li>PIN is sent separately, never with the link. It is not in the link, not stored, and no server sees it, there is no server.</li>
+        <li>Receiver opens the link, enters the PIN, the secret decrypts on their device, then claim rotates the link key on chain as before.</li>
+        <li>Honest limits: anyone with link plus PIN can claim, including the sender, until rotation. A PIN is low entropy, a weak PIN can be brute forced offline. Lost PIN has no reset, sender reclaims after expiry. Address mode is recommended if the receiver has a wallet.</li>
+        <li>Testnet only, native XLM only. Amounts, addresses and times stay public on chain.</li>
+      </ul>
+      <button class="btn ghost" id="pinProofBtn" type="button">Run local PIN proof</button>
+      <p class="status" id="pinProofOut" role="status">Not run yet. It encrypts a sample claim secret with a sample PIN and checks the wrong PIN fails. No money moves.</p>
     </div>
 
     <div class="card demo-card" id="recoveryDemo">

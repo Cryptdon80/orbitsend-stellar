@@ -280,3 +280,24 @@ html[data-theme="light"] .threat-row{background:var(--panel)}
 .audit-partial{color:var(--warn)}
 .audit-evidence{color:var(--muted)}
 @media(max-width:640px){.fee-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fee-row span:last-child{grid-column:1/-1}}
+
+/* Bearer claim link warning, reviewer fix: impossible to miss */
+.bearer-banner{display:flex;gap:12px;align-items:flex-start;border:2px solid #f43f5e;border-radius:16px;padding:14px 16px;margin:14px 0;background:linear-gradient(135deg,rgba(244,63,94,.22),rgba(244,63,94,.08));color:#ffe4e6;text-align:left}
+.bearer-banner.amber{border-color:#f59e0b;background:linear-gradient(135deg,rgba(245,158,11,.24),rgba(245,158,11,.08));color:#fef3c7}
+html[data-theme="light"] .bearer-banner{background:#fff1f2;color:#881337}
+html[data-theme="light"] .bearer-banner.amber{background:#fffbeb;color:#78350f}
+.bearer-ic{flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#f43f5e;color:#fff}
+.bearer-banner.amber .bearer-ic{background:#f59e0b;color:#451a03}
+.bearer-banner strong{display:block;font-size:16px;line-height:1.25}
+.bearer-banner ul{margin:7px 0 0;padding-left:18px;font-size:14px;font-weight:600;display:grid;gap:4px}
+.bearer-banner.compact{padding:11px 12px;margin:10px 0}
+.bearer-banner.compact strong{font-size:14px}
+.bearer-banner.compact ul{font-size:13px}
+.share-ack{border:1px dashed #f59e0b;border-radius:12px;padding:11px 12px;margin:12px 0}
+.share-ack input{width:20px;height:20px;flex:0 0 auto;accent-color:#f43f5e}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+a.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+@media(max-width:520px){.bearer-banner{padding:12px}.bearer-ic{width:34px;height:34px}}
+
+/* Hidden must win over label grid, PIN and address fields toggle by mode */
+[hidden]{display:none!important}

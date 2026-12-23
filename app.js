@@ -11,6 +11,8 @@ let activeExpiry = null, activeRelease = 0, activeLink = "", category = "vesting
    the URL fragment. It is never logged, never sent to a server, and
    never written to local or session storage. */
 let lastCreated = null, currentNoteKey = "";
+/* PIN unlocked secret, memory only for this tab view, keyed to one balance. Never stored. */
+let unlockedPinSecret = "", unlockedPinBalance = "";
 const senderAddress = () => freighter ? freighter.address : senderKp ? senderKp.publicKey() : null;
 
 function toast(msg) {
@@ -77,8 +79,18 @@ function tickCountdown() {
 }
 setInterval(tickCountdown, 1000);
 
+function syncShareGate() {
+  const ok = C.canShareClaimLink($("shareAck").checked);
+  $("copyLink").disabled = !ok;
+  $("whatsLink").setAttribute("aria-disabled", String(!ok));
+}
+$("shareAck").addEventListener("change", syncShareGate);
+$("whatsLink").addEventListener("click", ev => {
+  if (!C.canShareClaimLink($("shareAck").checked)) { ev.preventDefault(); toast("Tick the cash warning first. Anyone with the link can claim."); $("shareAck").focus(); }
+});
 $("dashCopy").addEventListener("click", async () => {
   if (!activeLink) { document.getElementById("send").scrollIntoView({ behavior: "smooth" }); return; }
+  if (!C.canShareClaimLink($("dashShareAck").checked)) { toast("Tick the cash warning first. Anyone with the link can claim."); $("dashShareAck").focus(); return; }
   try { await navigator.clipboard.writeText(activeLink); toast("Claim link copied"); }
   catch (e) { $("dashLinkState").textContent = "Copy failed. Use the claim link panel below the send form."; }
 });
@@ -306,15 +318,24 @@ function formValues() {
     note: $("sealedNote").value, receiverMode: $("receiverMode").value,
     receiverAddress: $("receiverAddress").value,
     noteMode: $("noteMode").value, receiverEcdhKey: $("receiverEcdhKey").value.trim(),
+    claimProtection: $("claimProtection").value, claimPin: $("claimPin").value, claimPinConfirm: $("claimPinConfirm").value,
     releaseAt: relAt, expiryAt: expAt, category,
     recentOrbits: loadOrbits(), senderAddress: senderAddress() || ""
   };
 }
 function updateReview() {
   $("addressWrap").hidden = $("receiverMode").value !== "address";
+  $("addressNote").hidden = $("receiverMode").value !== "address";
+  $("pinWrap").hidden = $("receiverMode").value === "address";
+  const pinOn = $("receiverMode").value !== "address" && $("claimProtection").value === "pin";
+  $("pinFields").hidden = !pinOn;
+  $("plainLinkNote").hidden = pinOn || $("receiverMode").value === "address";
   const ecdhOn = $("noteMode").value === "ecdh";
   $("ecdhWrap").hidden = !ecdhOn; $("ecdhNote").hidden = !ecdhOn;
-  const v = C.validateSend(Object.assign(formValues(), { name: $("recvName").value.trim().length >= 2 ? $("recvName").value : "Receiver" }));
+  const reviewValues = formValues();
+  const pinNotSetYet = pinOn && !reviewValues.claimPin && !reviewValues.claimPinConfirm;
+  if (pinNotSetYet) { reviewValues.claimPin = "13572468"; reviewValues.claimPinConfirm = "13572468"; }
+  const v = C.validateSend(Object.assign(reviewValues, { name: $("recvName").value.trim().length >= 2 ? $("recvName").value : "Receiver" }));
   const box = $("reviewBox");
   if (!v.ok) { box.innerHTML = `<p class="warn">${esc(v.error)}</p>`; return; }
   const cost = C.costBreakdown(v.amountNumber, v.receiverMode);
@@ -332,9 +353,10 @@ function updateReview() {
     `<p class="note">Scheduled irrevocable transfer: you cannot pull it back before expiry, the receiver cannot claim before it opens. Opens ${v.releaseAt ? new Date(v.releaseAt * 1000).toLocaleString() : "now"} · expires ${new Date(v.expiryAt * 1000).toLocaleString()} · receiver predicate ${esc(plan.receiver)} · sender reclaim ${esc(plan.sender)}.</p>` +
     ((v.warnings || []).length ? `<div class="warn-list" role="alert">` + v.warnings.map(w => `<p class="warn">${esc(w)}</p>`).join("") + `</div>` : "") +
     `<p class="note">Safeguards: idempotency key ${esc(v.idempotencyKey || "")}. Created from this browser in the last hour: ${v.safeguards ? v.safeguards.recentCountLastHour : 0} orbits, ${v.safeguards ? v.safeguards.recentAmountLastHour : 0} XLM. Caps: 1,000 XLM per orbit, 365 day lock, 10 orbits and 2,000 XLM per hour, duplicate guard 10 minutes. Client side only, stated in Fees and safeguards.</p>` +
+    `<p class="note">Claim protection: ${esc(C.claimProtectionInfo(v.claimProtection).headline)}${pinNotSetYet ? " Set your PIN above before creating." : ""}</p>` +
     (v.note ? `<p class="note">Private note: ${$("noteMode").value === "ecdh" ? "ECDH P-256 to the receiver public key, no note key in the link. A leaked link cannot read the note, but can still claim the money." : "AES-GCM link key in the fragment. Anyone with the full link can read the note and claim the money."}</p>` : "");
 }
-["recvName", "amount", "windowId", "releaseId", "releaseAt", "expiryAt", "sealedNote", "receiverMode", "receiverAddress", "noteMode", "receiverEcdhKey"]
+["recvName", "amount", "windowId", "releaseId", "releaseAt", "expiryAt", "sealedNote", "receiverMode", "receiverAddress", "noteMode", "receiverEcdhKey", "claimProtection", "claimPin", "claimPinConfirm"]
   .forEach(id => { $(id).addEventListener("input", updateReview); $(id).addEventListener("change", updateReview); });
 updateReview();
 
@@ -361,6 +383,16 @@ async function createOrbit(v) {
   } else if (v.note) {
     sealed = await C.encryptNote(v.note, salt);
   }
+  /* PIN protected claim: encrypt the claim secret under the PIN before
+     any transaction is built, so a bad PIN fails before money moves.
+     The link carries only pinEnc ciphertext. The PIN itself is never
+     put in the link, stored, or sent anywhere. Sender shares it
+     separately. Plain link mode keeps the old bearer behaviour. */
+  let pinEnc = null;
+  if (receiver && v.claimProtection === "pin") {
+    const locked = await C.encryptClaimSecret(receiver.secret(), v.claimPin);
+    pinEnc = locked.pinEnc;
+  }
   const receiverPredicate = v.releaseAt
     ? S.Claimant.predicateAnd(S.Claimant.predicateNot(S.Claimant.predicateBeforeAbsoluteTime(String(v.releaseAt))), S.Claimant.predicateBeforeAbsoluteTime(String(v.expiryAt)))
     : S.Claimant.predicateBeforeAbsoluteTime(String(v.expiryAt));
@@ -385,12 +417,14 @@ async function createOrbit(v) {
   }
   if (!balanceId) throw new Error("Transaction landed but balance id not indexed yet. Check the explorer link in Proof.");
   const payload = { b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, enc: sealed ? sealed.enc : null, hash, from, category: v.category };
-  if (receiver) payload.s = receiver.secret(); else payload.to = receiverKey;
+  if (receiver && pinEnc) payload.pinEnc = pinEnc;
+  else if (receiver) payload.s = receiver.secret();
+  else payload.to = receiverKey;
   const link = C.buildClaimLink(location.origin + location.pathname, payload, sealed && sealed.key ? sealed.key : "");
-  const meta = { idem: v.idempotencyKey || "", b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, category: v.category, from, to: receiver ? "" : receiverKey, createTx: res.hash, enc: payload.enc, hash, at: Date.now() };
+  const meta = { idem: v.idempotencyKey || "", b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, category: v.category, from, to: receiver ? "" : receiverKey, createTx: res.hash, enc: payload.enc, hash, pinProtected: !!pinEnc, claimProtection: v.claimProtection || "link", at: Date.now() };
   saveOrbit(meta);
   ledgerAdd("create", "Orbit created, " + v.amount + " XLM for " + v.name, res.hash, "balance " + balanceId.slice(0, 10) + "...");
-  return { payload, link, hash: res.hash, balanceId, receiverKey, meta };
+  return { payload, link, hash: res.hash, balanceId, receiverKey, meta, pinProtected: !!pinEnc };
 }
 function showLink(result, v) {
   lastCreated = result;
@@ -399,12 +433,29 @@ function showLink(result, v) {
   $("claimLink").textContent = result.link;
   $("openLink").href = result.link.slice(result.link.indexOf("#"));
   $("createTxLink").href = C.explorerTx(result.hash);
-  $("whatsLink").href = "https://wa.me/?text=" + encodeURIComponent("I sent you " + v.amount + " XLM on OrbitSend. " + (v.releaseAt ? "It opens " + new Date(v.releaseAt * 1000).toLocaleString() + ". " : "") + "Claim it here, keep this link private: " + result.link);
+  const pinProtected = !!result.pinProtected;
+  $("pinShareBox").hidden = !pinProtected;
+  $("shareBannerTitle").textContent = pinProtected ? "PIN protected. Link alone cannot take the money" : "Stop. Anyone with this link can take the money";
+  $("shareAckText").textContent = pinProtected
+    ? "I understand anyone with link plus PIN can claim once it opens. I will send the link privately and the PIN separately, never together, and never post either publicly."
+    : "I understand this link is like cash. Anyone holding it can claim once it opens, including the sender until claim rotation. I will send it privately to the receiver only and never post it publicly.";
+  $("shareWarn").textContent = pinProtected
+    ? "This link carries only the PIN encrypted claim secret. It is useless without the PIN. Send the PIN separately, never in the same message. Anyone with both can claim once it opens. Lost PIN has no reset: receiver cannot claim, you reclaim after expiry. Download the recovery kit, it does not contain the PIN."
+    : "Anyone holding this link can claim once it opens, like cash in an envelope. Send it privately and copy it in full, including everything after the # sign. A lost link means the receiver cannot claim, and you reclaim after expiry. Download the recovery kit now and store it privately.";
+  $("qrLargeLabel").textContent = pinProtected
+    ? "Scan to open the claim page. The QR carries the PIN encrypted secret only, the PIN is still needed."
+    : "Scan to open the claim page. Treat the QR like the link, it carries the claim secret.";
+  $("whatsLink").href = "https://wa.me/?text=" + encodeURIComponent("I sent you " + v.amount + " XLM on OrbitSend. " + (v.releaseAt ? "It opens " + new Date(v.releaseAt * 1000).toLocaleString() + ". " : "") + (pinProtected
+    ? "Private PIN protected claim link, keep it private. I will send the PIN separately, never together with this link: " + result.link
+    : "Private claim link, treat it like cash, do not forward or post it. Anyone with it can claim once it opens: " + result.link));
   activeExpiry = v.expiryAt; activeRelease = v.releaseAt; activeLink = result.link;
+  $("shareAck").checked = false; $("dashShareAck").checked = false; syncShareGate();
   drawQr($("qrPattern"), result.link);
   drawQr($("qrPatternLarge"), result.link);
-  $("qrLabel").textContent = "Real scannable QR code. It carries the claim secret, share privately.";
-  $("dashLinkState").textContent = "Claim link ready for " + v.name + ". Copy it and send it privately.";
+  $("qrLabel").textContent = pinProtected ? "Real scannable QR code. PIN encrypted secret only, PIN still needed." : "Real scannable QR code. It carries the claim secret, share privately.";
+  $("dashLinkState").textContent = pinProtected
+    ? "PIN protected claim link ready for " + v.name + ". Send link privately, PIN separately."
+    : "Claim link ready for " + v.name + ". Copy it and send it privately.";
   tickCountdown();
 }
 
@@ -423,6 +474,7 @@ $("sendForm").addEventListener("submit", async ev => {
   $("sendStatus").textContent = "Building the orbit transaction...";
   try {
     const result = await createOrbit(v);
+    $("claimPin").value = ""; $("claimPinConfirm").value = "";
     showLink(result, v);
     $("sendStatus").textContent = (v.releaseAt ? "Sealed in orbit until " + new Date(v.releaseAt * 1000).toLocaleString() + ": " : "In orbit: ") + v.amount + " XLM for " + v.name + ".";
     setStage(v.releaseAt ? "SEALED" : "IN ORBIT", v.amount + " XLM for " + v.name, C.countdown(Date.now() / 1000, v.expiryAt) + ". Then it returns to you.", v.releaseAt ? "sealed" : "orbiting");
@@ -435,6 +487,7 @@ $("sendForm").addEventListener("submit", async ev => {
 });
 
 $("copyLink").addEventListener("click", async () => {
+  if (!C.canShareClaimLink($("shareAck").checked)) { toast("Tick the cash warning first. Anyone with the link can claim."); $("shareAck").focus(); return; }
   try { await navigator.clipboard.writeText($("claimLink").textContent); toast("Claim link copied"); }
   catch { toast("Select and copy the link above"); }
 });
@@ -479,13 +532,13 @@ $("senderKitPrint").addEventListener("click", () => {
 });
 $("receiverKitBtn").addEventListener("click", () => {
   if (!currentClaim) { toast("Open a claim link first, then download its kit"); return; }
-  const meta = { b: currentClaim.b, n: currentClaim.n, a: currentClaim.a, e: currentClaim.e, r: currentClaim.r, category: currentClaim.category, from: currentClaim.from, to: currentClaim.to || "" };
+  const meta = { b: currentClaim.b, n: currentClaim.n, a: currentClaim.a, e: currentClaim.e, r: currentClaim.r, category: currentClaim.category, from: currentClaim.from, to: currentClaim.to || "", pinProtected: !!currentClaim.pinEnc };
   const opts = kitOptions("receiver", meta, location.href, currentClaim.s, "claimKitIncludeSecret");
   if (opts) downloadKit(meta, opts);
 });
 $("receiverKitPrint").addEventListener("click", () => {
   if (!currentClaim) { toast("Open a claim link first, then print its kit"); return; }
-  const meta = { b: currentClaim.b, n: currentClaim.n, a: currentClaim.a, e: currentClaim.e, r: currentClaim.r, category: currentClaim.category, from: currentClaim.from, to: currentClaim.to || "" };
+  const meta = { b: currentClaim.b, n: currentClaim.n, a: currentClaim.a, e: currentClaim.e, r: currentClaim.r, category: currentClaim.category, from: currentClaim.from, to: currentClaim.to || "", pinProtected: !!currentClaim.pinEnc };
   const opts = kitOptions("receiver", meta, location.href, currentClaim.s, "claimKitIncludeSecret");
   if (opts) printKit(meta, opts);
 });
@@ -775,13 +828,19 @@ async function loadClaimFromHash() {
   if (!parsed) return;
   const p = parsed.payload;
   if (!p) { $("claimBody").textContent = "This claim link is damaged. Ask the sender to copy it again in full, including everything after the # sign."; return; }
+  if (p.pinEnc && unlockedPinSecret && unlockedPinBalance === p.b) p.s = unlockedPinSecret;
   currentClaim = p;
+  const pinProtected = !!p.pinEnc && !p.s;
+  $("claimPinWrap").hidden = !pinProtected;
+  if (pinProtected) $("claimPinStatus").textContent = "Enter the PIN the sender sent separately to unlock this claim.";
   /* Note key: fragment only, held in memory for this page view. Never
      logged, stored, or sent. This page loads no analytics. */
   currentNoteKey = parsed.noteKey || "";
   activeExpiry = p.e; activeRelease = p.r || 0; activeLink = location.href;
   drawQr($("qrPattern"), location.href);
-  $("dashLinkState").textContent = "Claim link loaded for " + (p.n || "the receiver") + ".";
+  $("dashLinkState").textContent = pinProtected
+    ? "PIN protected claim link loaded for " + (p.n || "the receiver") + ". Link alone cannot claim."
+    : "Claim link loaded for " + (p.n || "the receiver") + ".";
   $("claimTitle").textContent = p.a + " XLM for " + (p.n || "you");
   $("claimChip").textContent = "Checking chain...";
   $("claimMeta").textContent = "Balance " + p.b + " · expires " + new Date(p.e * 1000).toLocaleString();
@@ -813,7 +872,7 @@ async function loadClaimFromHash() {
         let proof = "";
         if (p.hash) {
           const receiverKey = p.s ? S.Keypair.fromSecret(p.s).publicKey() : p.to;
-          const check = await sha256Hex(C.commitmentInput(opened.note, opened.salt, receiverKey));
+          const check = receiverKey ? await sha256Hex(C.commitmentInput(opened.note, opened.salt, receiverKey)) : "";
           proof = check === p.hash
             ? " Verified against the SHA-256 hash committed on chain."
             : " Warning: this note does not match the on chain hash, treat it with care.";
@@ -835,7 +894,8 @@ async function loadClaimFromHash() {
     }
     $("claimChip").textContent = C.stateLabel(state) + (state === "sealed" ? ", opens " + new Date(p.r * 1000).toLocaleString() : "");
     $("claimBody").textContent = "On chain now: " + j.amount + " XLM, sponsored by " + C.shortKey(j.sponsor || p.from || "") +
-      ". Amounts, addresses and times are public. The private note is encrypted, only its hash is on chain, and it decrypts only on this device.";
+      ". Amounts, addresses and times are public. The private note is encrypted, only its hash is on chain, and it decrypts only on this device." +
+      (pinProtected ? " This claim is PIN protected: the link alone is useless, enter the PIN sent separately below." : "");
     const canClaim = state === "orbiting" && (p.s || (p.to && senderAddress() === p.to));
     $("claimBtn").disabled = !canClaim;
     if (p.to && senderAddress() !== p.to) $("claimBody").textContent += " This orbit is locked to address " + C.shortKey(p.to) + ". Connect that wallet to claim.";
@@ -909,6 +969,45 @@ $("claimEcdhBtn").addEventListener("click", async () => {
   } finally {
     field.value = "";
   }
+});
+
+/* PIN unlock: decrypt the claim secret on this device only. PIN field
+   is cleared after every attempt, nothing is stored or sent. */
+$("claimPinBtn").addEventListener("click", async () => {
+  if (!currentClaim || !C.isPinProtectedClaim(currentClaim)) return;
+  const field = $("claimPinInput"), btn = $("claimPinBtn");
+  btn.disabled = true;
+  $("claimPinStatus").textContent = "Unlocking on this device...";
+  try {
+    const secret = await C.decryptClaimSecret(currentClaim.pinEnc, field.value);
+    unlockedPinSecret = secret; unlockedPinBalance = currentClaim.b;
+    currentClaim.s = secret;
+    $("claimPinWrap").hidden = true;
+    $("claimPinStatus").textContent = "";
+    toast("PIN accepted. Claim unlocked");
+    await loadClaimFromHash();
+  } catch (e) {
+    $("claimPinStatus").textContent = e.message;
+  } finally {
+    field.value = "";
+    btn.disabled = false;
+  }
+});
+
+/* Local PIN proof: sample secret only, no money, wrong PIN must fail. */
+$("pinProofBtn").addEventListener("click", async () => {
+  const out = $("pinProofOut");
+  out.textContent = "Running PBKDF2 plus AES-GCM proof on this device...";
+  try {
+    const sample = "S" + "A".repeat(55);
+    const locked = await C.encryptClaimSecret(sample, "13572468");
+    const opened = await C.decryptClaimSecret(locked.pinEnc, "13572468");
+    let wrongRejected = false;
+    try { await C.decryptClaimSecret(locked.pinEnc, "13572469"); } catch (e) { wrongRejected = true; }
+    out.textContent = opened === sample && wrongRejected
+      ? "Proof passed: correct PIN opened the sample secret, wrong PIN was rejected, and the link data holds only ciphertext. PBKDF2-HMAC-SHA256, 600,000 iterations, AES-GCM. Testnet only."
+      : "Proof failed. Do not use PIN mode until this passes.";
+  } catch (e) { out.textContent = "Proof failed: " + e.message; }
 });
 
 $("claimBtn").addEventListener("click", async () => {

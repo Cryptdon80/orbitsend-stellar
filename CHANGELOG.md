@@ -1,5 +1,21 @@
 # OrbitSend evolution log
 
+## 2026-12-23, PIN protected claim, bearer link fix
+
+Reviewer concern answered: anyone holding a plain claim link can claim
+once it opens. Now PIN protected link is the default in link mode. The
+claim secret is encrypted on the sender device with PBKDF2-HMAC-SHA256,
+600,000 iterations, 16 byte salt, AES-GCM 256. The link carries only
+ciphertext, so a leaked link alone is useless. Sender shares the PIN
+separately, never with the link. Receiver enters the PIN on the claim
+page, secret decrypts on their device, claim and key rotation unchanged.
+Address mode labelled recommended when the receiver has a wallet, no
+shared secret at all. Plain link stays available and stays labelled
+bearer cash with the red warning and share confirmation. Honest limits
+on page: link plus PIN can claim, weak PIN can be brute forced offline,
+lost PIN has no reset, sender reclaims after expiry. Testnet XLM only.
+Tests 65/65. Screenshot screenshots/mobile-390-pin-claim.png.
+
 ## 2026-12-23, fifth Arena review fixes
 
 Three fixes. No deploy, no submission, no new transaction, no funds
@@ -214,3 +230,6 @@ share. Verified testnet hashes are in README.md. 25/25 tests at that point.
 Claimable balance orbit with release and expiry predicates, demo wallet,
 claim link, reclaim, proof ledger, dark orbit scene. First verified testnet
 create and claim hashes are in README.md.
+
+## Bearer warning
+- Red and amber claim link banners on dashboard, create, share and claim. Copy and WhatsApp share locked until sender ticks confirmation. Sender knows link until claim rotation stated everywhere.

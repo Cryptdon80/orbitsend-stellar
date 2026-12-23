@@ -444,3 +444,19 @@ no external audit, no monitored disclosure contact, no security
 headers, no sponsored reserves, fee bump or hosted relayer, no SAC, no
 USDC, no mainnet. Judge mode and Freighter paths were not re-run live
 for this review, and no new testnet transaction was made.
+
+
+## PIN protected claim
+
+Plain claim link is bearer cash: anyone holding it can claim once it
+opens. PIN protected link is now the default in link mode. The claim
+secret is encrypted on the sender device (PBKDF2-HMAC-SHA256, 600,000
+iterations, 16 byte salt, AES-GCM 256) and the link carries only
+ciphertext, so the link alone is useless. The sender shares the PIN
+separately, never with the link. The PIN is never in the link, stored,
+or sent to a server. Anyone with link plus PIN can claim, including the
+sender, until claim rotation. A weak PIN can be brute forced offline
+given time, use 8 to 12 digits. Lost PIN has no reset: receiver cannot
+claim, sender reclaims after expiry. Address mode is recommended when
+the receiver already has a wallet, because no shared secret exists.
+Stellar testnet, native XLM only.
