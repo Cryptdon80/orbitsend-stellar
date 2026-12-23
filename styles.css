@@ -37,6 +37,9 @@ html[data-theme="dark"] .icon-moon{display:none}
 html[data-theme="light"] .icon-sun{display:none}
 .burger{display:grid;place-items:center;width:36px;height:36px;padding:0;background:none;border:none;color:var(--text);cursor:pointer;margin-left:2px}
 .burger:hover{color:var(--accent)}
+.burger-icon-close{display:none}
+.burger[aria-expanded="true"] .burger-icon-open{display:none}
+.burger[aria-expanded="true"] .burger-icon-close{display:block}
 .menu{position:sticky;top:61px;z-index:29;padding:10px clamp(16px,4vw,44px) 14px;border-bottom:1px solid var(--line);background:var(--card)}
 .menu a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;color:var(--text);text-decoration:none;font-weight:750;font-size:16px;line-height:1.25}
 .menu a span{max-width:50vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

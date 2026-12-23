@@ -20,12 +20,23 @@ function toast(msg) {
   setTimeout(() => t.classList.remove("show"), 3200);
 }
 
-/* Menu */
-$("burger").addEventListener("click", () => {
-  const m = $("menu"), open = m.hidden;
-  m.hidden = !open; $("burger").setAttribute("aria-expanded", String(open));
+/* Menu: hamburger lines when closed, X when open. Every close path
+   goes through setMenu so the icon, aria-expanded and label reset. */
+function setMenu(open) {
+  $("menu").hidden = !open;
+  $("burger").setAttribute("aria-expanded", String(open));
+  $("burger").setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  document.body.classList.toggle("menu-open", open);
+}
+const menuIsOpen = () => $("burger").getAttribute("aria-expanded") === "true";
+$("burger").addEventListener("click", () => setMenu(!menuIsOpen()));
+$("menu").addEventListener("click", () => setMenu(false));
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menuIsOpen()) { setMenu(false); $("burger").focus(); }
 });
-$("menu").addEventListener("click", () => { $("menu").hidden = true; });
+document.addEventListener("click", (event) => {
+  if (menuIsOpen() && !$("menu").contains(event.target) && !$("burger").contains(event.target)) setMenu(false);
+});
 
 /* Theme toggle, bare sun or moon icon, no circle */
 function syncThemeBtn() {

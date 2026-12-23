@@ -43,4 +43,16 @@ t("menu stays words with arrows", () => {
   assert.match(menu, /<span>Proof<\/span>/);
 });
 
+t("menu button shows X when open and hamburger when closed", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  assert.match(html, /id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"/);
+  assert.match(html, /class="burger-icon-open"/);
+  assert.match(html, /class="burger-icon-close"[^>]*><path d="M18 6 6 18M6 6l12 12"\/>/);
+  assert.match(css, /\.burger\[aria-expanded="true"\] \.burger-icon-open\{display:none\}/);
+  assert.match(css, /\.burger\[aria-expanded="true"\] \.burger-icon-close\{display:block\}/);
+  assert.match(app, /aria-label", open \? "Close menu" : "Open menu"/);
+  assert.match(app, /event\.key === "Escape" && menuIsOpen\(\)/);
+  assert.match(app, /\$\("menu"\)\.addEventListener\("click", \(\) => setMenu\(false\)\)/);
+});
+
 console.log(n + "/" + n + " proof tests pass");
