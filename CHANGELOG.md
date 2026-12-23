@@ -1,5 +1,9 @@
 # OrbitSend evolution log
 
+## 2026-12-23, super build planner tools
+
+Tranche splitter, batch orbit planner and receiver readiness card in super.js with tests. Plan only, nothing sends. PIN claim default and bearer warning unchanged.
+
 ## 2026-12-23, PIN protected claim, bearer link fix
 
 Reviewer concern answered: anyone holding a plain claim link can claim

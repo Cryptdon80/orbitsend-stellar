@@ -460,3 +460,13 @@ given time, use 8 to 12 digits. Lost PIN has no reset: receiver cannot
 claim, sender reclaims after expiry. Address mode is recommended when
 the receiver already has a wallet, because no shared secret exists.
 Stellar testnet, native XLM only.
+
+## Super build planner tools, 2026-12-23
+
+Three planning tools in `super.js`, shown in the Planner tools section and linked from the menu. They plan only. Nothing sends, claims or moves money. PIN protected claim stays the default, PIN sent separately, never with the link, and the bearer warning is unchanged.
+
+1. Tranche splitter. One amount becomes a schedule of separate orbits with their own open and expiry, stroop exact with the remainder on the last tranche. Entry reserve lock per tranche is stated.
+2. Batch orbit planner. CSV rows for prizes, payroll or school fees are checked line by line for amount, date order, duplicates and the demo cap before anything is sent.
+3. Receiver readiness card. Phase, next action and what to have ready in the receiver timezone. It never asks for the claim link or the PIN.
+
+Tests: `tests/super.test.js`, included in `npm test`. Testnet only, deadline Dec 29, 2026 for Stellar Hacks Full Orbit.
