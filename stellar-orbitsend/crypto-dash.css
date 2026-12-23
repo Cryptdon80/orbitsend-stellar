@@ -1,0 +1,43 @@
+
+/* Dribbble crypto dashboard mechanism: pill search, related chips, filter pills, rounded console card, icon rail, bar chart, breakdown, health ring, spark cards. Original implementation. */
+.cd-wrap{overflow:hidden;max-width:1180px;margin:56px auto;padding:0 20px;font-family:inherit}
+.cd-search{display:flex;align-items:center;gap:10px;background:#f3f4f6;border-radius:999px;padding:6px 6px 6px 22px}
+.cd-search input{flex:1;border:0;background:transparent;font-size:16px;outline:none;min-width:0;color:#111}
+.cd-scope{font-weight:600;color:#111;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.cd-go{width:46px;height:46px;border-radius:50%;border:0;background:var(--cd-accent,#e84393);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.cd-title{font-size:clamp(28px,4vw,40px);margin:26px 0 6px;letter-spacing:-.02em}
+.cd-sub{opacity:.65;margin:0 0 18px}
+.cd-related{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.cd-chip{border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;border-radius:999px;padding:9px 16px;cursor:pointer;font-size:14px}
+.cd-chip[aria-pressed="true"]{background:#111;color:#fff;border-color:#111}
+.cd-filters{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;margin-bottom:22px;scrollbar-width:none}
+.cd-fbtn{border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;border-radius:14px;padding:13px 18px;font-size:15px;display:flex;gap:26px;align-items:center;cursor:pointer;white-space:nowrap}
+.cd-fbtn.cd-round{border-radius:50%;width:48px;height:48px;padding:0;display:grid;place-items:center;flex:none}
+.cd-console{border-radius:24px;overflow:hidden;background:var(--cd-bg,#fbfbfc);color:var(--cd-fg,#14161a);box-shadow:0 24px 60px rgba(0,0,0,.16);display:grid;grid-template-columns:64px 1fr}
+.cd-rail{border-right:1px solid rgba(128,128,128,.22);display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px 0}
+.cd-rail span{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;opacity:.65}
+.cd-rail span.on{background:#111;color:#fff;opacity:1}
+.cd-main{padding:22px 26px 26px;min-width:0}
+.cd-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}
+.cd-head h3{margin:0;font-size:19px}
+.cd-mini{border:1px solid rgba(128,128,128,.35);border-radius:999px;padding:7px 14px;font-size:13px;opacity:.8}
+.cd-grid{display:grid;grid-template-columns:1.7fr 1fr;gap:22px}
+.cd-card{background:var(--cd-card,#fff);border:1px solid rgba(128,128,128,.18);border-radius:18px;padding:18px}
+.cd-card h4{margin:0 0 4px;font-size:14px}
+.cd-big{font-size:30px;font-weight:750;letter-spacing:-.02em}
+.cd-up{color:#16a34a;font-size:13px;font-weight:650}
+.cd-chart{width:100%;height:150px;display:block;margin-top:10px}
+.cd-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0 11px 14px;border-left:3px solid var(--c,#888);margin-top:10px}
+.cd-row small{display:block;opacity:.6}
+.cd-ringwrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.cd-ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#22c55e 0 var(--p,70%),#e5e7eb var(--p,70%) 100%)}
+.cd-ring i{width:112px;height:112px;border-radius:50%;background:var(--cd-card,#fff);display:grid;place-items:center;font-style:normal;font-weight:750;font-size:24px}
+.cd-tabs{display:flex;gap:16px;font-size:13px;margin:14px 0 10px;opacity:.85}
+.cd-tabs b{border-bottom:2px solid currentColor;padding-bottom:4px}
+.cd-assets{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cd-asset{border:1px solid rgba(128,128,128,.2);border-radius:14px;padding:12px}
+.cd-asset svg{width:100%;height:34px}
+.cd-note{font-size:12px;opacity:.6;margin-top:14px}
+.cd-hide{display:none!important}
+@media(max-width:760px){.cd-grid{grid-template-columns:1fr}.cd-console{grid-template-columns:48px 1fr}.cd-main{padding:16px}.cd-scope{display:none}}
+@media(prefers-reduced-motion:reduce){.cd-wrap *{transition:none!important;animation:none!important}}

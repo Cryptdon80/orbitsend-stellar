@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-sleek="orbit">
+<html lang="en" data-theme="dark" data-sleek="orbit" data-mechanism="spectral">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,11 @@
 <link rel="stylesheet" href="styles.css">
 <script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="motion.css">
-<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#8b7cff}</style></head>
+<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#8b7cff}</style><link rel="stylesheet" href="fintech.css">
+<link rel="stylesheet" href="nav-variety.css">
+<link rel="stylesheet" href="web3.css">
+<link rel="stylesheet" href="mechanism.css">
+<link rel="stylesheet" href="crypto-dash.css"><link rel="stylesheet" href="chainlink.css"></head>
 <body>
 <header class="top">
   <a class="brand" href="#top" aria-label="OrbitSend home">
@@ -803,5 +807,6 @@ var b=document.getElementById("cycle-radar-run");if(b)b.addEventListener("click"
 var c=document.getElementById("cycle-fee-run");if(c)c.addEventListener("click",function(){var r=window.OrbitSuper.reserveFeePlan({count:v("cycle-fee-count"),amountEach:v("cycle-fee-amount"),claimantsPerEntry:v("cycle-fee-claimants")});document.getElementById("cycle-fee-out").textContent=r.ok?("Total sent: "+r.totalSentXlm+" XLM\nReserve locked: "+r.reserveLockedXlm+" XLM ("+r.reservePerEntryXlm+" per orbit)\nBase fee floor: "+r.baseFeeFloorStroops+" stroops ("+r.baseFeeFloorXlm+" XLM)\n"+r.note):r.errors.join("\n");});})();
 </script>
 <script src="motion.js" defer></script>
-<script src="sleek-3d.js" defer></script></body>
+<script src="sleek-3d.js" defer></script><script src="nav-variety.js" data-mech="circle" data-cta="Send in orbit" defer></script>
+<script>window.CRYPTO_DASH={"accent": "#7c3aed", "dark": true, "placeholder": "Search orbits, claims, reclaim", "title": "Orbit console", "sub": "Sealed sends, openings and reclaim windows in one view.", "chips": ["All", "Sealed", "Claimable", "Reclaim"], "filters": ["Category", "Status", "Network", "Time"], "rail": ["Home", "Orbit", "Track", "Docs", "Menu"], "chartTitle": "Sealed volume, sample", "big": "25 XLM", "delta": "testnet proof", "breakTitle": "Orbit breakdown", "rows": [["Sealed in orbit", "Waiting for opening", "Sample", "Sealed", "#7c3aed"], ["Ready to claim", "PIN or address mode", "Sample", "Claimable", "#22c55e"], ["Reclaim window", "Sender after expiry", "Sample", "Reclaim", "#f97316"]], "health": 82, "healthLabel": "Claim readiness", "assets": [["XLM testnet", "Claimable", "proof", "Sealed", "0,28 15,22 30,25 45,16 60,19 75,10 100,6"], ["PIN claim", "Encrypted link", "live", "Claimable", "0,28 15,22 30,25 45,16 60,19 75,10 100,6"]], "note": "Sample console preview. Real proof stays on Stellar testnet, no mainnet claim.", "series": [3, 5, 4, 6, 5, 7, 6, 8, 7, 9, 8, 10, 9, 11, 10, 12, 11, 13, 12, 14, 13, 12, 11, 10, 9, 10, 11, 12, 13, 14, 15, 16]};</script><script src="crypto-dash.js"></script><script src="chainlink.js"></script></body>
 </html>
