@@ -207,7 +207,9 @@ t("ledger boundary exact release and expiry seconds", () => {
 t("ledger boundary rejects release at or after expiry and bad expiry", () => {
   const now = 1000000;
   assert.equal(C.validateSend({name:"Mama",amount:5,releaseAt:now+3600,expiryAt:now+3600,nowSeconds:now}).ok, false);
-  assert.equal(C.validateSend({name:"Mama",amount:5,releaseAt:now+3600,expiryAt:now+3601,nowSeconds:now}).ok, true);
+  /* Fifth Arena safeguard: a 1 second claim window is now rejected, 61 seconds passes. */
+  assert.equal(C.validateSend({name:"Mama",amount:5,releaseAt:now+3600,expiryAt:now+3601,nowSeconds:now}).code, "window-too-short");
+  assert.equal(C.validateSend({name:"Mama",amount:5,releaseAt:now+3600,expiryAt:now+3661,nowSeconds:now}).ok, true);
   assert.equal(C.validateSend({name:"Mama",amount:5,expiryAt:now+60,nowSeconds:now}).ok, false);
   assert.equal(C.validateSend({name:"Mama",amount:5,expiryAt:now+61,nowSeconds:now}).ok, true);
 });
@@ -477,13 +479,202 @@ t("fourth arena UI wired, menu arrows kept, no bottom duplicate nav", () => {
   const menu = html.slice(html.indexOf('id="menu"'), html.indexOf("</div>", html.indexOf('id="menu"')));
   const menuLinks = menu.match(/<a href="#[^"]+">/g) || [];
   const menuArrows = menu.match(/class="menu-arrow"/g) || [];
-  assert.equal(menuLinks.length, 9);
+  assert.equal(menuLinks.length, 11);
   assert.equal(menuArrows.length, menuLinks.length);
   assert.match(menu, /href="#refund-proof"><span>Refund proof<\/span>/);
   assert.match(menu, /href="#threat-model"><span>Threat model<\/span>/);
   /* No bottom duplicate navigation anywhere. */
   assert.doesNotMatch(html + css, /bottom-nav|bottomNav|tab-bar|tabbar|mobile-nav/i);
   assert.doesNotMatch(html, /<nav[^>]*class="[^"]*bottom/i);
+  assert.doesNotMatch(html + app + core, /—/);
+});
+
+t("fee economics: base fee, reserve maths, cost table, testnet labelled", () => {
+  const f = C.feeEconomics(25, "link");
+  assert.equal(f.network, "Stellar testnet"); assert.equal(f.testnetFigures, true);
+  assert.equal(f.mainnetClaim, false);
+  assert.match(f.label, /No mainnet price is claimed/);
+  assert.equal(f.baseFee.stroopsPerOperation, 100);
+  assert.equal(f.baseFee.xlmPerOperation, 0.00001);
+  assert.equal(f.baseFee.stroopsPerXlm, 10000000);
+  assert.match(f.baseFee.rule, /surge pricing/);
+  assert.match(f.baseFee.gasNote, /does not meter/);
+  const entry = f.reserveMaths.find(r => /Claimable balance entry/.test(r.entry));
+  assert.equal(entry.baseReserves, 1); assert.equal(entry.xlm, 0.5);
+  assert.match(f.reserveMaths.find(r => /Each extra orbit/.test(r.entry)).rule, /Ten live orbits lock ten entry reserves, 5 XLM/);
+  const acct = f.reserveMaths.find(r => /Receiver account, link/.test(r.entry));
+  assert.equal(acct.baseReserves, 2); assert.equal(acct.xlm, 1);
+  assert.deepEqual(f.costTable.map(r => r.action), ["Create orbit", "Claim", "Reclaim after expiry"]);
+  assert.equal(f.costTable[0].operations, 2);
+  assert.ok(Math.abs(f.costTable[0].feeXlm - 0.00002) < 1e-12);
+  assert.equal(f.costTable[0].lockedXlm, 2.5);
+  assert.match(f.costTable[0].detail, /27\.50002/);
+  assert.match(f.costTable[1].feePayer, /2 XLM funding/);
+  assert.equal(f.costTable[1].releasedXlm, 0.5);
+  assert.match(f.costTable[2].detail, /not returned/);
+  assert.match(f.costTable[2].detail, /2\.00003/);
+  const addr = C.feeEconomics(25, "address");
+  assert.equal(addr.costTable[0].operations, 1);
+  assert.equal(addr.costTable[0].lockedXlm, 0.5);
+  assert.match(addr.costTable[0].detail, /25\.50001/);
+  assert.equal(f.examples.length, 4);
+  assert.ok(Math.abs(f.examples[0].overheadRatio - 2.5) < 1e-12);
+  assert.ok(Math.abs(f.examples[3].overheadRatio - 0.0025) < 1e-12);
+  assert.doesNotMatch(JSON.stringify(f), /—/);
+});
+t("fee economics: sponsored reserve capital model claims nothing built", () => {
+  const f = C.feeEconomics(25, "link");
+  const m = f.sponsoredReserveModel;
+  assert.equal(m.implemented, false); assert.equal(m.sponsoredTxHash, null);
+  assert.equal(m.sponsorLocksPerOrbit, 1.5); assert.equal(m.receiverGiftFunding, 0);
+  assert.deepEqual(m.capitalTable.map(c => c.sponsorCapitalLocked), [15, 150, 1500]);
+  assert.match(m.costModel, /locked capital for the lock duration/);
+  assert.match(m.costModel, /no sponsor price is quoted/);
+  assert.match(m.feeBumpNote, /not gasless/);
+  assert.match(f.honestLimits.join(" "), /no market value/);
+  assert.match(f.honestLimits.join(" "), /validator vote/);
+  assert.equal(C.feeEconomics(25, "address").sponsoredReserveModel.sponsorLocksPerOrbit, 0.5);
+});
+t("anti-drain caps reject above cap, long lock, short window, below minimum", () => {
+  const now = 1893000000;
+  const over = C.validateSend({ name: "Mama", amount: 1000.5, windowId: "week", nowSeconds: now });
+  assert.equal(over.ok, false); assert.equal(over.code, "above-cap");
+  assert.match(over.error, /Anti-drain cap/);
+  assert.equal(C.validateSend({ name: "Mama", amount: 1000, windowId: "week", nowSeconds: now }).ok, true);
+  const longLock = C.validateSend({ name: "Mama", amount: 25, nowSeconds: now,
+    releaseAt: now + 86400, expiryAt: now + 366 * 86400 });
+  assert.equal(longLock.ok, false); assert.equal(longLock.code, "lock-too-long");
+  assert.match(longLock.error, /365 days/);
+  assert.equal(C.validateSend({ name: "Mama", amount: 25, nowSeconds: now,
+    releaseAt: now + 86400, expiryAt: now + 365 * 86400 }).ok, true);
+  const shortWindow = C.validateSend({ name: "Mama", amount: 25, nowSeconds: now,
+    releaseAt: now + 3600, expiryAt: now + 3630 });
+  assert.equal(shortWindow.ok, false); assert.equal(shortWindow.code, "window-too-short");
+  const below = C.validateSend({ name: "Mama", amount: 0.5, windowId: "week", nowSeconds: now });
+  assert.equal(below.ok, false); assert.match(below.error, /entry reserve/);
+  assert.equal(C.SAFEGUARDS.maxAmountPerOrbit, 1000);
+  assert.equal(C.SAFEGUARDS.clientSideOnly, true);
+  assert.match(C.SAFEGUARDS.bypassNote, /bypasses them/);
+});
+t("anti-drain duplicate and idempotency guard rejects a repeat send", () => {
+  const now = 1893000000;
+  const first = C.validateSend({ name: "Mama", amount: 25, windowId: "week", category: "rent", nowSeconds: now });
+  assert.equal(first.ok, true); assert.match(first.idempotencyKey, /^orbit-[0-9a-f]{16}$/);
+  const again = C.validateSend({ name: "Mama", amount: 25, windowId: "week", category: "rent", nowSeconds: now + 60 });
+  assert.equal(again.idempotencyKey, C.idempotencyKey({ name: "Mama", amountNumber: 25,
+    receiverMode: "link", releaseAt: 0, expiryAt: again.expiryAt, category: "rent" }));
+  const recent = [{ n: "Mama", a: "25.0", category: "rent", at: now * 1000, idem: first.idempotencyKey }];
+  const dup = C.validateSend({ name: "Mama", amount: 25, windowId: "week", category: "rent",
+    nowSeconds: now + 120, recentOrbits: recent });
+  assert.equal(dup.ok, false); assert.equal(dup.code, "duplicate");
+  assert.match(dup.error, /Duplicate guard/); assert.match(dup.error, /double submit/);
+  /* Fuzzy match catches a preset repeat whose expiry moved by seconds. */
+  const fuzzy = C.validateSend({ name: "mama", amount: 25, windowId: "month", category: "rent",
+    nowSeconds: now + 180, recentOrbits: [{ n: "Mama", a: 25, category: "rent", at: now * 1000 }] });
+  assert.equal(fuzzy.ok, false); assert.equal(fuzzy.code, "duplicate");
+  /* Outside the window, or a different amount, is a deliberate tranche. */
+  assert.equal(C.validateSend({ name: "Mama", amount: 25, windowId: "week", category: "rent",
+    nowSeconds: now + 601, recentOrbits: recent }).ok, true);
+  assert.equal(C.validateSend({ name: "Mama", amount: 26, windowId: "week", category: "rent",
+    nowSeconds: now + 120, recentOrbits: recent }).ok, true);
+});
+t("anti-drain rate caps reject count and amount over the hour", () => {
+  const now = 1893000000;
+  const ten = Array.from({ length: 10 }, (_, i) =>
+    ({ n: "Person " + i, a: 10, category: "support", at: (now - 600 - i) * 1000 }));
+  const byCount = C.validateSend({ name: "Mama", amount: 25, windowId: "week",
+    nowSeconds: now, recentOrbits: ten });
+  assert.equal(byCount.ok, false); assert.equal(byCount.code, "rate-count");
+  assert.match(byCount.error, /10 orbits/);
+  const big = [{ n: "A", a: 1000, category: "support", at: (now - 3000) * 1000 },
+               { n: "B", a: 900, category: "support", at: (now - 2000) * 1000 }];
+  const byAmount = C.validateSend({ name: "Mama", amount: 200, windowId: "week",
+    nowSeconds: now, recentOrbits: big });
+  assert.equal(byAmount.ok, false); assert.equal(byAmount.code, "rate-amount");
+  assert.match(byAmount.error, /2,000|2000 XLM per hour/);
+  assert.equal(C.validateSend({ name: "Mama", amount: 100, windowId: "week",
+    nowSeconds: now, recentOrbits: big }).ok, true);
+  /* Last hour only: old orbits do not count against the sender. */
+  const old = ten.map(o => ({ ...o, at: (now - 7200) * 1000 }));
+  assert.equal(C.validateSend({ name: "Mama", amount: 25, windowId: "week",
+    nowSeconds: now, recentOrbits: old }).ok, true);
+});
+t("anti-drain warning thresholds fire without blocking", () => {
+  const now = 1893000000;
+  const large = C.validateSend({ name: "Mama", amount: 250, windowId: "week", nowSeconds: now });
+  assert.equal(large.ok, true);
+  assert.ok(large.warnings.some(w => /^Large orbit/.test(w)));
+  const small = C.validateSend({ name: "Mama", amount: 5, windowId: "week", nowSeconds: now });
+  assert.ok(small.warnings.some(w => /^Small orbit overhead/.test(w)));
+  const longLock = C.validateSend({ name: "Mama", amount: 25, nowSeconds: now,
+    releaseAt: now + 86400, expiryAt: now + 120 * 86400 });
+  assert.ok(longLock.warnings.some(w => /^Long lock/.test(w)));
+  const shortWindow = C.validateSend({ name: "Mama", amount: 25, nowSeconds: now,
+    releaseAt: now + 3600, expiryAt: now + 7200 });
+  assert.ok(shortWindow.warnings.some(w => /^Short claim window/.test(w)));
+  const plain = C.validateSend({ name: "Mama", amount: 25, windowId: "week", nowSeconds: now });
+  assert.deepEqual(plain.warnings, []);
+});
+t("audit readiness is honest: not audited, checklist, limits, placeholder contact", () => {
+  const a = C.auditReadiness();
+  assert.equal(a.audited, false); assert.equal(a.mainnetReady, false);
+  assert.match(a.auditStatus, /Not audited/);
+  assert.match(a.scope.join(" "), /Out of scope/);
+  assert.match(a.scope.join(" "), /none of which exists|None of that exists|no.*exists/i);
+  assert.equal(a.checklist.length, 12);
+  const statuses = a.checklist.map(c => c.status);
+  assert.ok(statuses.includes("done") && statuses.includes("partial") && statuses.includes("not done"));
+  a.checklist.forEach(c => { assert.ok(c.id && c.item.length > 20 && c.evidence.length > 10, c.id); });
+  assert.equal(a.invariants.length, 7);
+  assert.match(a.invariants[0], /I1 No early claim/);
+  assert.match(a.invariants[6], /Bypassable outside this page/);
+  assert.match(a.knownLimits.join(" "), /Bearer claim link/);
+  assert.match(a.knownLimits.join(" "), /not gasless/);
+  assert.equal(a.threatModel.page, "#threat-model");
+  assert.equal(a.threatModel.document, "SECURITY.md");
+  assert.equal(a.disclosure.contact, null); assert.equal(a.disclosure.placeholder, true);
+  assert.match(a.disclosure.status, /No monitored security disclosure contact exists yet/);
+  assert.match(a.disclosure.status, /do not send secrets/i);
+  assert.doesNotMatch(JSON.stringify(a), /—/);
+  const sec = fs.readFileSync(path.join(__dirname, "..", "SECURITY.md"), "utf8");
+  assert.match(sec, /# OrbitSend security and audit scope/);
+  assert.match(sec, /not been audited/);
+  assert.match(sec, /I7 Client side caps/);
+  assert.match(sec, /#threat-model/);
+  assert.match(sec, /No monitored security disclosure contact exists yet/);
+  assert.doesNotMatch(sec, /—/);
+});
+t("fifth arena UI wired, menu arrows kept, no bottom duplicate nav", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const core = fs.readFileSync(path.join(__dirname, "..", "core.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+  ["fees", "feeEconomics", "feeEconomicsOut", "safeguards", "audit", "auditReadiness", "auditOut"]
+    .forEach(id => assert.ok(html.includes('id="' + id + '"'), id));
+  assert.match(html, /What an orbit costs, line by line/);
+  assert.match(html, /Testnet figures/);
+  assert.match(html, /No mainnet price is claimed/);
+  assert.match(html, /100 stroops per operation/);
+  assert.match(html, /Anti-drain safeguards/);
+  assert.match(html, /Ready to be audited is not audited/);
+  assert.match(html, /Not audited/);
+  assert.match(html, /SECURITY\.md/);
+  assert.match(html, /href="#threat-model">Read the threat model/);
+  assert.match(app, /feeEconomics\(25, "link"\)/);
+  assert.match(app, /auditReadiness\(\)/);
+  assert.match(app, /recentOrbits: loadOrbits\(\)/);
+  assert.match(app, /creatingOrbit/);
+  assert.match(app, /warn-list/);
+  assert.match(css, /\.fee-row/); assert.match(css, /\.audit-status/);
+  assert.match(css, /--bg:#05050a/);
+  const menu = html.slice(html.indexOf('id="menu"'), html.indexOf("</div>", html.indexOf('id="menu"')));
+  const menuLinks = menu.match(/<a href="#[^\"]+">/g) || [];
+  const menuArrows = menu.match(/class="menu-arrow"/g) || [];
+  assert.equal(menuLinks.length, 11);
+  assert.equal(menuArrows.length, menuLinks.length);
+  assert.match(menu, /href="#fees"><span>Fees and safeguards<\/span>/);
+  assert.match(menu, /href="#audit"><span>Audit readiness<\/span>/);
+  assert.doesNotMatch(html + css, /bottom-nav|bottomNav|tab-bar|tabbar|mobile-nav/i);
   assert.doesNotMatch(html + app + core, /—/);
 });
 

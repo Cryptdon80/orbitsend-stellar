@@ -1,5 +1,46 @@
 # OrbitSend evolution log
 
+## 2026-12-23, fifth Arena review fixes
+
+Three fixes. No deploy, no submission, no new transaction, no funds
+spent. Testnet native XLM only, hamburger arrows kept with two new
+entries, Fees and safeguards and Audit readiness, no bottom duplicate
+navigation, no em dash.
+
+1. Gas and fee economics section and feeEconomics() in core.js. Base
+   fee 100 stroops (0.00001 XLM) per operation with surge pricing
+   stated, reserve maths per claimable balance entry and receiver
+   account, create, claim and reclaim cost table at 25 XLM for link
+   and address mode, size examples with overhead ratios, sponsored
+   reserve capital model at 1.5 XLM locked per live link orbit.
+   Figures labelled testnet, no mainnet price claimed, validator voted
+   parameters named. Sponsored reserves and fee bump unimplemented, no
+   hash claimed.
+2. Anti-drain safeguards, SAFEGUARDS and safeguardCheck() in core.js,
+   enforced in validateSend and the send form: 1,000 XLM cap per
+   orbit, 1 XLM minimum above reserve and fees, 365 day maximum lock,
+   60 second minimum claim window, duplicate and idempotency guard
+   over 10 minutes, 10 orbits and 2,000 XLM per hour rate caps,
+   warning thresholds rendered in the review box, second confirmation
+   for large and long lock orbits, in flight double submit guard.
+   Client side only and bypassable outside this page, stated on the
+   page. One older boundary test updated: a 1 second claim window is
+   now rejected by design.
+3. Audit readiness: SECURITY.md audit scope document and in app Audit
+   readiness section from auditReadiness() in core.js. Not audited and
+   not mainnet ready, stated plainly. Twelve item checklist split
+   done, partial and not done, invariants I1 to I7, known limits,
+   threat model link, disclosure contact as an honest placeholder with
+   no monitored inbox yet.
+
+Tests: 63/63 core tests pass, 8 new. Screenshot
+screenshots/mobile-390-review98-5.png at 390px.
+
+Open blockers: live deploy of this build, submission, external audit,
+monitored disclosure contact, security headers, Judge mode and
+Freighter live re-verification, hosted relayer or fee bump or sponsored
+reserves proof if ever scoped, SAC or USDC or mainnet work.
+
 ## 2026-12-23, fourth Arena review fixes
 
 Three fixes. No deploy, no submission, no new transaction, no funds

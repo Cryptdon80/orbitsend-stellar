@@ -47,7 +47,7 @@ Real proof run, `npm run demo:testnet`:
 ```bash
 npm install
 npm start          # serves http://localhost:4176
-npm test           # 50 core tests
+npm test           # 63 core tests
 npm run demo:testnet   # sealed judge flow, about 2 minutes. Prints hashes
 ```
 
@@ -391,3 +391,56 @@ no hosted relayer, no fee bump path, no sponsored reserves transaction,
 no SAC, no USDC, no mainnet, no automatic refund. Judge mode and
 Freighter paths were not re-run live for this review, and no new
 testnet transaction was made.
+
+## Fifth Arena review fixes, 2026-12-23
+
+Three fixes. No deploy, no submission, no new transaction, no funds
+spent. Testnet native XLM only, hamburger arrows kept, no bottom
+duplicate navigation, no em dash.
+
+1. Gas and fee economics section, feeEconomics() in core.js. Stellar
+   base fee 100 stroops (0.00001 XLM) per operation, surge pricing
+   stated, reserve maths per claimable balance entry (0.5 XLM, released
+   on claim or reclaim, ten live orbits lock 5 XLM) and per receiver
+   account (2 base reserves, 1 XLM minimum inside the 2 XLM link mode
+   funding). Cost table for create, claim and reclaim at 25 XLM in link
+   and address mode, size examples at 1, 25, 250 and 1,000 XLM with
+   overhead ratios, and a sponsored reserve capital model: sponsor
+   locks 1.5 XLM per live link orbit, 150 XLM for 100 live orbits,
+   cost is locked capital for the lock duration plus fees. Every figure
+   is labelled testnet, no mainnet price is claimed, and base fee and
+   base reserve are named as validator voted network parameters to
+   recheck before any mainnet use. Sponsored reserves and fee bump stay
+   unimplemented with no hash claimed.
+2. Anti-drain safeguards in core, SAFEGUARDS and safeguardCheck(), wired
+   into validateSend and the send form. Cap 1,000 XLM per orbit, minimum
+   1 XLM above the entry reserve and fees, maximum lock 365 days,
+   minimum claim window 60 seconds, duplicate and idempotency guard
+   over 10 minutes with a deterministic key saved in orbit metadata,
+   rate caps of 10 orbits and 2,000 XLM per hour from this browser, and
+   warning thresholds for large amounts at or above 250 XLM, small
+   orbit overhead, locks over 90 days and claim windows under a day.
+   Warnings render in the review box, large and long lock orbits ask a
+   second confirmation, and an in flight guard blocks double submits.
+   Tests prove each rejection. Honest limit stated on the page: checks
+   are client side against this browser storage and bypassable outside
+   this page.
+3. Audit readiness. New SECURITY.md with audit scope, invariants I1 to
+   I7, threat model reference, fee economics, safeguards, checklist,
+   known limits and disclosure guidance, plus an Audit readiness
+   section on the page driven by auditReadiness() in core.js. Status is
+   stated plainly: not audited, not mainnet ready. Twelve checklist
+   items split done, partial and not done, including security headers,
+   Freighter re-verification and external audit as not done. Disclosure
+   contact is an honest placeholder, no monitored inbox exists yet, and
+   the page warns never to send secrets or claim links to anyone
+   claiming to be support.
+
+Tests: 63/63 core tests pass. Screenshot:
+`screenshots/mobile-390-review98-5.png` at 390px.
+
+Still not done, honestly: no live deploy of this build, no submission,
+no external audit, no monitored disclosure contact, no security
+headers, no sponsored reserves, fee bump or hosted relayer, no SAC, no
+USDC, no mainnet. Judge mode and Freighter paths were not re-run live
+for this review, and no new testnet transaction was made.

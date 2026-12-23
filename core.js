@@ -12,6 +12,25 @@
      above its minimum after claiming. */
   var BASE_RESERVE = 0.5, RECEIVER_FUNDING = 2, ENTRY_RESERVE = 0.5;
   var FEE_PER_OP = 0.00001;
+  var STROOPS_PER_XLM = 10000000, BASE_FEE_STROOPS = 100;
+  /* Fifth Arena review, anti-drain safeguards. These are client side
+     guardrails in this static testnet build: they stop accidental and
+     runaway sends from this page, they are not a network limit and
+     anyone with an SDK can bypass this page. The page says so. */
+  var SAFEGUARDS = {
+    maxAmountPerOrbit: MAX_XLM,
+    warnAmountAtOrAbove: 250,
+    maxLockSeconds: 365 * 86400,
+    warnLockSecondsAbove: 90 * 86400,
+    minClaimWindowSeconds: 60,
+    warnClaimWindowBelowSeconds: 86400,
+    maxOrbitsPerHour: 10,
+    maxAmountPerHour: 2000,
+    duplicateWindowSeconds: 600,
+    smallOrbitOverheadWarnRatio: 0.1,
+    clientSideOnly: true,
+    bypassNote: "Rate, cap and duplicate checks run in this browser against orbits saved in this browser. Clearing storage or using another wallet or SDK bypasses them. They guard against accidents and drain loops on this page, not against a determined sender."
+  };
   var WINDOWS = [
     { id: "judge", label: "5 minutes, judge mode", seconds: 300 },
     { id: "demo", label: "10 minutes, demo reclaim", seconds: 600 },
@@ -53,8 +72,10 @@
     var now = Math.floor(input.nowSeconds || Date.now() / 1000);
     if (name.length < 2) return { ok: false, error: "Add the receiver name, at least 2 letters." };
     if (name.length > 40) return { ok: false, error: "Receiver name is too long." };
-    if (!isFinite(amount) || amount < MIN_XLM) return { ok: false, error: "Send at least " + MIN_XLM + " XLM on testnet." };
-    if (amount > MAX_XLM) return { ok: false, error: "Testnet demo cap is " + MAX_XLM + " XLM per orbit." };
+    var overhead = ENTRY_RESERVE + 2 * FEE_PER_OP + 2 * FEE_PER_OP;
+    if (!isFinite(amount) || amount < MIN_XLM) return { ok: false, code: "below-minimum", error: "Send at least " + MIN_XLM + " XLM on testnet. The minimum sits above the 0.5 XLM entry reserve locked plus about 0.00004 XLM of create and claim fees, so a smaller orbit would lock more in reserve than it sends." };
+    if (amount <= overhead) return { ok: false, code: "below-fees-reserve", error: "Amount must clear the entry reserve and network fees, about " + overhead.toFixed(5) + " XLM, before it is worth sealing." };
+    if (amount > MAX_XLM) return { ok: false, code: "above-cap", error: "Anti-drain cap: at most " + MAX_XLM + " XLM per orbit in this testnet build. Split a larger schedule into separate tranches, each with its own dates." };
     /* Stellar amounts are integer stroops: 1 XLM is 10,000,000 stroops.
        Reject a finer amount instead of silently rounding it at the ledger
        boundary. The small epsilon only absorbs binary float noise. */
@@ -71,9 +92,20 @@
     var expiry = expiryAt || now + win.seconds;
     var release = releaseAt || (rel && rel.seconds ? now + rel.seconds : 0);
     if (release && release >= expiry) return { ok: false, error: "It must open before the claim window closes. Pick a later expiry." };
+    if (expiry - now > SAFEGUARDS.maxLockSeconds || (release && release - now > SAFEGUARDS.maxLockSeconds))
+      return { ok: false, code: "lock-too-long", error: "Anti-drain cap: an orbit can lock for at most 365 days in this build. A longer lock is irrevocable for that whole period and a lost link cannot be fixed early. Pick an expiry within a year." };
+    if (release && expiry - release < SAFEGUARDS.minClaimWindowSeconds)
+      return { ok: false, code: "window-too-short", error: "Claim window is under 60 seconds. Ledger close time decides the boundary, so a window that short can close before the receiver can act. Give at least a minute, a day or more is safer." };
     var note = String(input.note || "").trim();
     if (note.length > 80) return { ok: false, error: "Sealed note is too long, 80 letters max." };
     var category = String(input.category || "support");
+    var candidate = {
+      senderAddress: String(input.senderAddress || ""), name: name, amountNumber: amount,
+      receiverMode: mode, receiverAddress: mode === "address" ? address : "",
+      releaseAt: release, expiryAt: expiry, category: category
+    };
+    var guard = safeguardCheck(candidate, input.recentOrbits || [], now);
+    if (!guard.ok) return { ok: false, code: guard.code, error: guard.error, warnings: guard.warnings };
     return {
       ok: true, name: name,
       amount: amount.toFixed(7).replace(/0+$/, "").replace(/\.$/, ".0"),
@@ -82,7 +114,10 @@
       receiverMode: mode, receiverAddress: mode === "address" ? address : "",
       noteMode: input.noteMode === "ecdh" ? "ecdh" : "link",
       receiverEcdhKey: String(input.receiverEcdhKey || "").trim(),
-      category: category
+      category: category,
+      warnings: guard.warnings,
+      idempotencyKey: guard.idempotencyKey,
+      safeguards: { limits: SAFEGUARDS, recentCountLastHour: guard.recentCountLastHour, recentAmountLastHour: guard.recentAmountLastHour }
     };
   }
   /* Full sender cost, shown before signing. Nothing hidden.
@@ -1027,6 +1062,219 @@
     }
     return lines.join("\n") + "\n";
   }
+  /* Fifth Arena review: gas and fee economics, stated with testnet
+     labels. Stellar has no gas market like Ethereum. Each operation
+     carries a base fee, currently 100 stroops (0.00001 XLM) at the
+     minimum, and reserves lock XLM while ledger entries exist. The
+     fee a transaction declares is a maximum: under surge pricing the
+     network can require a higher inclusion fee, and this build bids
+     the base fee, so a congested ledger can delay or reject it.
+     Base fee and base reserve are network parameters set by validator
+     vote, so every figure here is labelled testnet, current build,
+     and must be rechecked against the live ledger before any mainnet
+     use. Nothing here claims mainnet pricing. */
+  function feeEconomics(amountNumber, receiverMode) {
+    var mode = receiverMode === "address" ? "address" : "link";
+    var cost = costBreakdown(amountNumber, mode);
+    var sponsor = sponsoredReservesProof(amountNumber, mode);
+    var refund = refundEconomics(amountNumber, mode);
+    var lockedAtCreate = cost.receiverFunding + cost.entryReserveLocked;
+    return {
+      network: "Stellar testnet", asset: "native XLM",
+      testnetFigures: true, mainnetClaim: false,
+      label: "Testnet figures for this build. No mainnet price is claimed. Base fee and base reserve are network parameters and can change by validator vote, so recheck the live ledger before any mainnet use.",
+      baseFee: {
+        stroopsPerOperation: BASE_FEE_STROOPS, xlmPerOperation: FEE_PER_OP,
+        stroopsPerXlm: STROOPS_PER_XLM,
+        rule: "Transaction fee equals number of operations times the base fee at minimum. This build bids the base fee. Under surge pricing a higher inclusion fee can be required, so inclusion is not guaranteed at this bid.",
+        gasNote: "Stellar does not meter computation as gas for classic operations. Cost is a flat per operation fee plus reserves locked while entries exist."
+      },
+      reserveMaths: [
+        { entry: "Receiver account, link mode", baseReserves: 2, xlm: 2 * BASE_RESERVE,
+          rule: "A new account minimum is 2 base reserves. OrbitSend funds 2 XLM: 1 XLM minimum stays locked while the account exists, 1 XLM is spendable buffer for the claim fee." },
+        { entry: "Claimable balance entry, per orbit", baseReserves: 1, xlm: ENTRY_RESERVE,
+          rule: "One base reserve per claimable balance entry, locked from the sender or sponsor while the orbit exists, released when the balance is claimed or reclaimed and the entry is deleted." },
+        { entry: "Receiver account, address mode", baseReserves: 0, xlm: 0,
+          rule: "The receiver account already exists and already carries its own minimum. OrbitSend adds no account funding." },
+        { entry: "Each extra orbit", baseReserves: 1, xlm: ENTRY_RESERVE,
+          rule: "Reserves scale per entry. Ten live orbits lock ten entry reserves, 5 XLM, plus any receiver account minimums created in link mode." }
+      ],
+      costTable: [
+        { action: "Create orbit", mode: mode, operations: mode === "link" ? 2 : 1,
+          feeXlm: cost.estimatedFees, feePayer: "sender",
+          lockedXlm: lockedAtCreate,
+          detail: mode === "link"
+            ? "createAccount 2 XLM plus createClaimableBalance. Total debit " + cost.totalDebit.toFixed(5) + " XLM for a " + amountNumber + " XLM orbit."
+            : "createClaimableBalance only. Total debit " + cost.totalDebit.toFixed(5) + " XLM for a " + amountNumber + " XLM orbit." },
+        { action: "Claim", mode: mode, operations: mode === "link" ? 2 : 1,
+          feeXlm: cost.claimFeeEstimate, feePayer: cost.claimFeePayer,
+          lockedXlm: 0, releasedXlm: ENTRY_RESERVE,
+          detail: mode === "link"
+            ? "claimClaimableBalance plus signer rotation retiring the link key. Receiver nets about " + cost.receiverNetAfterClaimFee.toFixed(5) + " XLM including the funding. Entry reserve returns to the sender."
+            : "claimClaimableBalance only. Receiver pays from their own account. Entry reserve returns to the sender." },
+        { action: "Reclaim after expiry", mode: mode, operations: 1,
+          feeXlm: cost.reclaimFeeEstimate, feePayer: "sender",
+          lockedXlm: 0, releasedXlm: ENTRY_RESERVE,
+          detail: "Sender signs claimClaimableBalance at or after expiry. Orbit amount and entry reserve return, about " + refund.netReturnedAfterReclaimFee.toFixed(5) + " XLM gross of the funding. Net sender cost of a refunded orbit about " + refund.netSenderCostAfterRefund.toFixed(5) + " XLM." + (mode === "link" ? " The 2 XLM receiver funding is not returned." : "") }
+      ],
+      examples: [1, 25, 250, 1000].map(function (a) {
+        var c = costBreakdown(a, mode);
+        return { amount: a, totalDebit: c.totalDebit,
+          lockedBeyondAmount: c.receiverFunding + c.entryReserveLocked,
+          overheadRatio: (c.receiverFunding + c.entryReserveLocked) / a,
+          createFee: c.estimatedFees, claimFee: c.claimFeeEstimate };
+      }),
+      sponsoredReserveModel: {
+        implemented: false, sponsoredTxHash: null,
+        sponsorLocksPerOrbit: sponsor.sponsoredPath.sponsorLocksXlm,
+        senderDebitEstimate: sponsor.sponsoredPath.senderDebitEstimate,
+        receiverGiftFunding: 0,
+        capitalTable: [10, 100, 1000].map(function (count) {
+          return { liveOrbits: count, sponsorCapitalLocked: count * sponsor.sponsoredPath.sponsorLocksXlm };
+        }),
+        costModel: "A sponsor locks " + sponsor.sponsoredPath.sponsorLocksXlm + " XLM per live " + mode + " orbit until claim or reclaim releases it. Sponsor cost is locked capital for the lock duration plus transaction fees, not a per claim gas charge. Any sponsor fee would need to cover capital lock time, abuse losses and operations, and would be stated before sending. No sponsor exists in this build, so no sponsor price is quoted.",
+        feeBumpNote: "Sponsored reserves cover reserves, not fees. A gasless claim would also need a fee bump paid by a sponsor or relayer. Neither is implemented here, and the claim today is not gasless.",
+        risks: sponsor.risks, proofRequired: sponsor.proofRequired
+      },
+      honestLimits: [
+        "Testnet XLM has no market value. These figures prove mechanics, not mainnet cost in money terms.",
+        "Base fee and base reserve can change by validator vote. Figures must be rechecked on the live ledger.",
+        "Surge pricing can require more than the base fee bid this build makes.",
+        "Link mode gift funding of 2 XLM is a real transfer to the receiver account, not a fee, and it is not returned on reclaim.",
+        "No sponsored reserve, fee bump or hosted relayer transaction exists in this build."
+      ]
+    };
+  }
+
+  /* Anti-drain safeguard check. Pure and unit tested. Candidate is a
+     normalised send, recent is saved orbit metadata from this browser
+     ({n, a, e, r, from, to, at, idem, finalState}). Duplicate means
+     the same sender, receiver, amount and category created inside
+     the duplicate window, which is what an accidental double submit
+     or a drain loop looks like. A deliberate identical tranche waits
+     out the window or changes a field. Rate caps count the last
+     hour. Warnings never block on their own: the review box shows
+     them and the sender must still tick the bearer link warning. */
+  function idempotencyKey(candidate) {
+    candidate = candidate || {};
+    var raw = [candidate.senderAddress || "", candidate.receiverMode || "link",
+      candidate.receiverAddress || candidate.name || "", Number(candidate.amountNumber || 0).toFixed(7),
+      candidate.releaseAt || 0, candidate.expiryAt || 0, candidate.category || ""].join("|");
+    var h1 = 5381, h2 = 52711;
+    for (var i = 0; i < raw.length; i++) {
+      h1 = ((h1 * 33) ^ raw.charCodeAt(i)) >>> 0;
+      h2 = ((h2 * 31) + raw.charCodeAt(i)) >>> 0;
+    }
+    return "orbit-" + h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+  function recentSeconds(at) {
+    var v = Number(at || 0);
+    return v > 100000000000 ? Math.floor(v / 1000) : Math.floor(v);
+  }
+  function safeguardCheck(candidate, recent, nowSeconds) {
+    candidate = candidate || {};
+    var now = Math.floor(nowSeconds || Date.now() / 1000);
+    var key = idempotencyKey(candidate);
+    var warnings = [];
+    var amount = Number(candidate.amountNumber || 0);
+    var cost = costBreakdown(amount, candidate.receiverMode);
+    var overheadRatio = amount > 0 ? (cost.receiverFunding + cost.entryReserveLocked) / amount : 0;
+    if (amount >= SAFEGUARDS.warnAmountAtOrAbove)
+      warnings.push("Large orbit: " + amount + " XLM, total debit about " + cost.totalDebit.toFixed(5) + " XLM. It is irrevocable until expiry and anyone holding the claim link can claim it once open. Check the receiver and dates twice.");
+    if (overheadRatio > SAFEGUARDS.smallOrbitOverheadWarnRatio)
+      warnings.push("Small orbit overhead: " + (cost.receiverFunding + cost.entryReserveLocked) + " XLM of funding and locked reserve rides on a " + amount + " XLM orbit. In link mode the 2 XLM receiver funding is not returned if the orbit is reclaimed.");
+    if (candidate.expiryAt && candidate.expiryAt - now > SAFEGUARDS.warnLockSecondsAbove)
+      warnings.push("Long lock: this orbit stays irrevocable for over 90 days. A lost link cannot be fixed early, the sender can only reclaim after expiry.");
+    if (candidate.releaseAt && candidate.expiryAt && candidate.expiryAt - candidate.releaseAt < SAFEGUARDS.warnClaimWindowBelowSeconds)
+      warnings.push("Short claim window: under a day between opening and expiry. Leave the receiver real time to claim, ledger time decides the boundary.");
+    var mine = (recent || []).filter(function (o) {
+      return o && (!candidate.senderAddress || !o.from || o.from === candidate.senderAddress);
+    });
+    var lastHour = mine.filter(function (o) { return recentSeconds(o.at) > now - 3600; });
+    var recentAmount = lastHour.reduce(function (sum, o) { return sum + Number(o.a || 0); }, 0);
+    var duplicate = mine.filter(function (o) {
+      if (recentSeconds(o.at) <= now - SAFEGUARDS.duplicateWindowSeconds) return false;
+      if (o.idem && o.idem === key) return true;
+      var sameReceiver = candidate.receiverMode === "address"
+        ? o.to && o.to === candidate.receiverAddress
+        : String(o.n || "").toLowerCase() === String(candidate.name || "").toLowerCase();
+      return sameReceiver && Number(o.a || 0) === amount &&
+        String(o.category || "") === String(candidate.category || "");
+    })[0];
+    if (duplicate)
+      return { ok: false, code: "duplicate", idempotencyKey: key, warnings: warnings,
+        recentCountLastHour: lastHour.length, recentAmountLastHour: recentAmount,
+        error: "Duplicate guard: an orbit for the same receiver, amount and purpose was created in the last 10 minutes from this browser. If that was an accidental double submit, nothing new was sent. Wait 10 minutes, or change the amount, receiver or purpose for a deliberate second tranche." };
+    if (lastHour.length >= SAFEGUARDS.maxOrbitsPerHour)
+      return { ok: false, code: "rate-count", idempotencyKey: key, warnings: warnings,
+        recentCountLastHour: lastHour.length, recentAmountLastHour: recentAmount,
+        error: "Anti-drain rate cap: " + SAFEGUARDS.maxOrbitsPerHour + " orbits already created from this browser in the last hour. Wait for the hour to pass. This cap is client side and guards this page against runaway sends." };
+    if (recentAmount + amount > SAFEGUARDS.maxAmountPerHour)
+      return { ok: false, code: "rate-amount", idempotencyKey: key, warnings: warnings,
+        recentCountLastHour: lastHour.length, recentAmountLastHour: recentAmount,
+        error: "Anti-drain amount cap: this would take the last hour to " + (recentAmount + amount) + " XLM, above the " + SAFEGUARDS.maxAmountPerHour + " XLM per hour cap in this build. Split the schedule across hours or days." };
+    return { ok: true, code: "ok", idempotencyKey: key, warnings: warnings,
+      recentCountLastHour: lastHour.length, recentAmountLastHour: recentAmount,
+      limits: SAFEGUARDS };
+  }
+
+  /* Audit readiness. Honest status: this build has not been audited
+     by anyone. The checklist separates what an auditor can verify
+     today from what is missing, so readiness is not dressed up as an
+     audit result. Disclosure contact is a placeholder because no
+     monitored security inbox exists yet, and inventing one would be
+     worse than saying so. */
+  function auditReadiness() {
+    return {
+      audited: false, auditStatus: "Not audited. No external security audit has been done on this build.",
+      mainnetReady: false, network: "Stellar testnet", asset: "native XLM only",
+      scope: [
+        "In scope: core.js rules and validation, app.js transaction building and signing flow, claim link and note encryption, recovery kit, vendored Stellar SDK and QR library versions.",
+        "In scope: predicate construction, reserve and fee maths, anti-drain safeguards, storage of secrets and metadata in the browser.",
+        "Out of scope: Stellar protocol and Horizon themselves, Freighter extension internals, the static host, chat apps carrying the claim link, and any future mainnet, USDC, SAC, sponsored reserve or relayer work, none of which exists in this build."
+      ],
+      checklist: [
+        { id: "A1", item: "Pure core rules unit tested, including predicate boundaries and safeguard rejections", status: "done", evidence: "npm test, tests/core.test.js" },
+        { id: "A2", item: "Create, claim, reclaim and early rejection proved on testnet with hashes", status: "done", evidence: "Proof section and npm run demo:testnet" },
+        { id: "A3", item: "Formal threat model with assets, actors, invariants and residual risk", status: "done", evidence: "Threat model section and SECURITY.md" },
+        { id: "A4", item: "Crypto spec stated once in code, note encryption failure modes tested", status: "done", evidence: "CRYPTO_SPEC and ECDH_SPEC in core.js" },
+        { id: "A5", item: "Fee and reserve economics documented with testnet labels", status: "done", evidence: "Fee economics section, feeEconomics in core.js" },
+        { id: "A6", item: "Anti-drain caps, duplicate guard and warning thresholds in core, tested", status: "done", evidence: "SAFEGUARDS and safeguardCheck in core.js" },
+        { id: "A7", item: "No server custody, no analytics on the claim page, secrets never stored in metadata", status: "done", evidence: "Static app, My Orbits metadata only, recovery kit excludes raw keys by default" },
+        { id: "A8", item: "Vendored dependencies pinned with licence files beside them", status: "partial", evidence: "vendor/ holds the Stellar SDK bundle with its licence. No software bill of materials or dependency update process yet." },
+        { id: "A9", item: "Judge mode and Freighter path re-verified live in a browser after latest changes", status: "not done", evidence: "Demo wallet path is the verified route. Freighter is implemented against the extension API and not live tested in this sandbox." },
+        { id: "A10", item: "Content security policy and security headers on the static host", status: "not done", evidence: "vercel.json sets clean URLs only. Headers are a deploy step, not yet configured or verified." },
+        { id: "A11", item: "Monitored vulnerability disclosure contact", status: "not done", evidence: "Placeholder only, see disclosure below. No monitored security inbox exists yet." },
+        { id: "A12", item: "External audit, mainnet review, USDC trustline and sponsored reserve proof", status: "not done", evidence: "Required before any mainnet claim. None exists in this build." }
+      ],
+      invariants: [
+        "I1 No early claim. Receiver predicate AND(NOT(before release), before expiry), enforced by Stellar.",
+        "I2 No early reclaim. Sender predicate NOT(before expiry), enforced by Stellar.",
+        "I3 At most one terminal landing. First successful claim or reclaim deletes the balance.",
+        "I4 Refund only to the sender, only at or after expiry, only when the sender signs. No automatic refund.",
+        "I5 No custody. OrbitSend holds no money, keys or note plaintext on any server, because there is no server.",
+        "I6 Note confidentiality is conditional. Amount, addresses and times stay public. Sealed means time locked, not hidden.",
+        "I7 Client side caps hold on this page: at most 1000 XLM per orbit, lock at most 365 days, duplicate and hourly rate guards. Bypassable outside this page, stated plainly."
+      ],
+      knownLimits: [
+        "Bearer claim link: anyone holding it, including the sender, can claim once open. First claim wins, no clawback.",
+        "Lost link or lost keys have no reset. Sender reclaims after expiry only if the sender wallet survives.",
+        "Testnet only, native XLM only. No USDC, no SAC or Soroban contract, no mainnet, no sponsored reserves, no fee bump, no hosted relayer.",
+        "Claim is not gasless. Link mode pre funds the claim fee inside the 2 XLM receiver funding.",
+        "Anti-drain rate and duplicate checks are client side and read this browser storage. They stop accidents and loops on this page, not a determined sender.",
+        "Time lock enforces dates only. It cannot verify work delivery, identity or any off chain fact. Not a will or estate tool.",
+        "Testnet resets can erase old proof. Hashes are rechecked before judging."
+      ],
+      threatModel: { page: "#threat-model", document: "SECURITY.md",
+        note: "The formal threat model on this page and SECURITY.md carry the same assets, actors, invariants, threats and residual risks." },
+      disclosure: {
+        contact: null, placeholder: true,
+        status: "No monitored security disclosure contact exists yet. This placeholder is deliberate: do not send secrets, claim links or private keys to any address claiming to be OrbitSend support.",
+        guidance: "Until a real contact is published here and in SECURITY.md, treat any report channel as unmonitored. A future contact must be a monitored inbox or form owned by the project, published before any mainnet launch."
+      }
+    };
+  }
+
   function shortKey(key) {
     key = String(key || "");
     return key.length > 14 ? key.slice(0, 6) + "..." + key.slice(-6) : key;
@@ -1063,6 +1311,9 @@
     FORMAL_THREAT_MODEL: FORMAL_THREAT_MODEL,
     formalThreatModel: formalThreatModel,
     blindedNotification: blindedNotification,
+    SAFEGUARDS: SAFEGUARDS, feeEconomics: feeEconomics,
+    idempotencyKey: idempotencyKey, safeguardCheck: safeguardCheck,
+    auditReadiness: auditReadiness,
     recoveryKitText: recoveryKitText,
     encodeClaim: encodeClaim, decodeClaim: decodeClaim,
     filterOrbits: filterOrbits, totalInOrbit: totalInOrbit,
