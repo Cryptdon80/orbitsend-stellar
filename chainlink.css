@@ -41,3 +41,5 @@
 .cl-card b{display:block;font-size:19px;margin-bottom:8px}
 @media(max-width:640px){.cl-hero-inner{grid-template-columns:74px 1fr}.cl-verb{padding-top:122px;font-size:19px}.cl-stack{height:300px}}
 @media(prefers-reduced-motion:reduce){.cl-track,.cl-panel,.cl-card,.cl-burger span{transition:none}.cl-card{opacity:1;transform:none}}
+
+header .burger,header .menu-btn,header .menu-button{display:none!important}
