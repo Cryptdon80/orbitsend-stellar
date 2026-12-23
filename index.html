@@ -695,6 +695,45 @@ Prize winner, 15, 2027-01-10, 2027-01-01</textarea>
     </div>
   </section>
 
+
+  <section class="panel proof-functionality" id="proof-of-functionality" aria-labelledby="proof-functionality-heading">
+    <div class="panel-head">
+      <p class="kicker">Portfolio review</p>
+      <h2 id="proof-functionality-heading">Proof of Functionality</h2>
+      <p>For a reviewer reading cold. Each claim sits in one state only. Testnet proof is real proof of the lifecycle. It is not proof of a mainnet product.</p>
+    </div>
+    <div class="pf-state-grid">
+      <article class="card pf-state pf-state-real">
+        <h3>Actually implemented and tested</h3>
+        <ul>
+          <li>Real Stellar testnet claimable balance lifecycle, with hashes in Proof above: create, early claim rejected by the network, early reclaim rejected, claim after release with the link key retired, and an unclaimed orbit reclaimed after expiry.</li>
+          <li>PIN protected claim is the default in link mode. The claim secret is encrypted under the PIN, the link alone is useless, and the PIN travels separately, never with the link.</li>
+          <li>The private note is encrypted on the sender device with AES-GCM. The key stays in the link fragment and only a hash commitment goes on chain as the memo.</li>
+          <li>Reclaim is manual. After expiry the sender must sign the reclaim. Until then the amount stays in the claimable balance.</li>
+        </ul>
+      </article>
+      <article class="card pf-state pf-state-sample">
+        <h3>Demonstration sample or mocked</h3>
+        <ul>
+          <li>The demo wallet is funded by Friendbot and the XLM is testnet play money. Judge mode runs the same lifecycle on a short lock so a reviewer can watch it.</li>
+          <li>The tranche, batch and readiness planners use sample inputs and plan only. Nothing in them sends, claims or moves money.</li>
+          <li>The local PIN, crypto and ECDH proof buttons encrypt sample values on this device. They prove the local crypto step, not a transfer.</li>
+          <li>The Freighter route is implemented against the extension API but was not live tested in this sandbox. The demo wallet is the verified route.</li>
+        </ul>
+      </article>
+      <article class="card pf-state pf-state-notyet">
+        <h3>Not yet implemented</h3>
+        <ul>
+          <li>No mainnet, no real money, and no USDC, SAC or Soroban contract. Native XLM on testnet is the whole claim.</li>
+          <li>Sponsored reserves are not implemented. There is no gasless claim, no hosted relayer and no fee bump path in this build, so receiver funding and reserves work exactly as the review box states.</li>
+          <li>No automatic reclaim and no sent unlock notification. If the sender wallet is lost, nobody can reclaim as the sender.</li>
+          <li>No external audit and no monitored security disclosure contact yet. Both are required before any mainnet claim.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="note">What would move a line up: a sponsored reserve transaction hash with the Horizon record to match, a mainnet review, and an external audit. Until then this page will not claim them.</p>
+  </section>
+
   <section class="panel" id="docs">
     <div class="panel-head">
       <p class="kicker">Developer docs</p>

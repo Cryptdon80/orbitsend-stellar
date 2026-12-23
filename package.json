@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "start": "python3 -m http.server 4176",
-    "test": "node tests/core.test.js && node tests/super.test.js",
+    "test": "node tests/core.test.js && node tests/super.test.js && node tests/proof.test.js",
     "demo:testnet": "node scripts/demo-testnet.js"
   },
   "dependencies": {
