@@ -47,7 +47,7 @@ Real proof run, `npm run demo:testnet`:
 ```bash
 npm install
 npm start          # serves http://localhost:4176
-npm test           # 35 core tests
+npm test           # 44 core tests
 npm run demo:testnet   # sealed judge flow, about 2 minutes. Prints hashes
 ```
 
@@ -192,3 +192,52 @@ Unclaimed orbit reclaimed after expiry https://stellar.expert/explorer/testnet/t
 Still not done, honestly: no live deploy, no DoraHacks submission, Judge
 mode not live verified in a browser after these changes, no demo video,
 Freighter path not live tested. See CHANGELOG.md.
+
+## Second Arena review fixes, 2026-12-23
+
+Five fixes from the second top model review. No deploy, no submission, no
+new on chain claim. Testnet native XLM only, dark orbit design kept, no
+em dash in product copy.
+
+1. Recovery threat model demo. The Security section now has a tappable
+   demo driven by `RECOVERY_THREATS` in `core.js`: lost link, leaked link,
+   truncated fragment, site down, sender wallet lost, receiver device lost
+   after claiming, and a claim sent in the boundary second. Each row says
+   who can act, what happens to the money, what happens to the private
+   note, how recovery works, and how to prevent it. No row promises a
+   reset that does not exist.
+2. Crypto spec proof. `CRYPTO_SPEC` in `core.js` states the note scheme
+   once: AES-GCM, fresh random 256 bit key, 12 byte IV, 128 bit tag,
+   plaintext JSON of note plus 16 byte salt, ciphertext in the payload,
+   key only in the fragment, SHA-256(note|salt|receiver) memo hash, no
+   additional authenticated data. The Security section can run a local
+   proof on a sample note without showing the key. Tests check actual IV
+   and ciphertext sizes, ciphertext equals plaintext plus the 16 byte
+   tag, and commitment binding to note, salt and receiver.
+3. Ledger boundary tests. `ledgerBoundary` encodes the exact predicate
+   seconds: release minus 1 sealed, release claimable, expiry minus 1
+   last claim second, expiry receiver closed and sender reclaim open.
+   The page demo walks seconds 99, 100, 199 and 200 for a demo orbit and
+   states that Stellar ledger close time decides, not the page clock.
+   Amount validation now rejects finer than one stroop instead of
+   silently rounding, with min, cap and 7 decimal boundary tests.
+4. Unlock notification prepared. Sender, receiver and My Orbits can
+   prepare an unlock reminder: a calendar file with a 15 minute alert,
+   plus copyable text. It is made on the device, nothing is sent, no
+   email or phone number is collected, and there is no push service in
+   this build. The reminder deliberately contains no claim link and no
+   secret, because calendars sync and get shared.
+5. SAC proof honest. The Proof section now states the scope plainly:
+   native XLM on testnet in a classic claimable balance, proved by the
+   Horizon record and transaction hashes. No SAC is deployed or called,
+   there is no SAC or Soroban contract id, no USDC and no mainnet.
+   `proofScope()` in `core.js` carries the same facts for tests. SAC
+   proof would require a published contract id, the asset it wraps, and
+   invocation hashes. Until then it is a future option, not a feature.
+
+Tests: 44/44 core tests pass.
+
+Still not done, honestly: no live deploy, no DoraHacks submission, Judge
+mode not live verified in a browser after these changes, no demo video,
+Freighter path not live tested, no SAC, no USDC, no mainnet, no sent
+unlock notification. See CHANGELOG.md.

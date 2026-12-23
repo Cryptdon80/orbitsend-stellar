@@ -193,6 +193,93 @@ t("claim link fragment carries ciphertext payload plus separate key", () => {
   assert.equal(C.parseClaimFragment("#send"), null);
 });
 
+t("ledger boundary exact release and expiry seconds", () => {
+  const at = s => C.ledgerBoundary(s, 100, 200);
+  assert.deepEqual([at(99).receiverCanClaim, at(99).senderCanReclaim, at(99).state], [false, false, "sealed"]);
+  assert.deepEqual([at(100).receiverCanClaim, at(100).senderCanReclaim, at(100).boundary], [true, false, "release second"]);
+  assert.deepEqual([at(199).receiverCanClaim, at(199).senderCanReclaim, at(199).boundary], [true, false, "last claim second"]);
+  assert.deepEqual([at(200).receiverCanClaim, at(200).senderCanReclaim, at(200).state], [false, true, "reclaimable"]);
+  assert.equal(at(201).receiverCanClaim, false);
+  assert.match(at(100).clockSource, /ledger close time/);
+  const open = C.ledgerBoundary(50, 0, 200);
+  assert.equal(open.receiverCanClaim, true); assert.equal(open.secondsToRelease, 0);
+});
+t("ledger boundary rejects release at or after expiry and bad expiry", () => {
+  const now = 1000000;
+  assert.equal(C.validateSend({name:"Mama",amount:5,releaseAt:now+3600,expiryAt:now+3600,nowSeconds:now}).ok, false);
+  assert.equal(C.validateSend({name:"Mama",amount:5,releaseAt:now+3600,expiryAt:now+3601,nowSeconds:now}).ok, true);
+  assert.equal(C.validateSend({name:"Mama",amount:5,expiryAt:now+60,nowSeconds:now}).ok, false);
+  assert.equal(C.validateSend({name:"Mama",amount:5,expiryAt:now+61,nowSeconds:now}).ok, true);
+});
+t("amount stroop boundary is exact, never silently rounded", () => {
+  assert.equal(C.validateSend({name:"Mama",amount:"1.0000001",windowId:"day"}).ok, true);
+  assert.equal(C.validateSend({name:"Mama",amount:"1.00000001",windowId:"day"}).ok, false);
+  assert.equal(C.validateSend({name:"Mama",amount:1,windowId:"day"}).amount, "1.0");
+  assert.equal(C.validateSend({name:"Mama",amount:1000,windowId:"day"}).ok, true);
+  assert.equal(C.validateSend({name:"Mama",amount:"1000.0000001",windowId:"day"}).ok, false);
+  assert.equal(C.validateSend({name:"Mama",amount:"0.9999999",windowId:"day"}).ok, false);
+});
+t("recovery threat model covers the failure modes honestly", () => {
+  const ids = C.RECOVERY_THREATS.map(x => x.id);
+  ["lost-link","leaked-link","truncated-link","site-down","sender-wallet-lost","receiver-device-lost-after-claim","clock-boundary"]
+    .forEach(id => assert.ok(ids.includes(id), id));
+  C.RECOVERY_THREATS.forEach(x => {
+    ["title","trigger","whoCanAct","money","note","recovery","prevention"].forEach(k =>
+      assert.ok(x[k] && x[k].length > (k === "title" ? 10 : 20), x.id + " " + k));
+    assert.doesNotMatch(JSON.stringify(x), /—/);
+  });
+  assert.match(C.recoveryThreat("lost-link").money, /sender reclaims/);
+  assert.match(C.recoveryThreat("leaked-link").money, /First valid claim wins/);
+  assert.match(C.recoveryThreat("site-down").recovery, /Horizon/);
+  assert.equal(C.recoveryThreat("nope").id, "lost-link");
+});
+t("unlock reminder is prepared, not sent, and carries no secret", () => {
+  const meta = { n: "Mama, Ibadan", a: "25", b: "0000abc;drop", r: 1893370000, e: 1893456000 };
+  const r = C.unlockReminder(meta, { role: "receiver", nowSeconds: 1893000000 });
+  assert.equal(r.prepared, true); assert.equal(r.sent, false);
+  assert.equal(r.containsClaimLink, false); assert.equal(r.containsSecret, false);
+  assert.equal(r.at, 1893370000); assert.equal(r.expiryAt, 1893456000);
+  assert.match(r.ics, /BEGIN:VCALENDAR/); assert.match(r.ics, /BEGIN:VALARM/);
+  assert.match(r.ics, /TRIGGER:-PT15M/);
+  assert.match(r.ics, /DTSTART:20291231T000640Z/);
+  assert.match(r.ics, /Mama\\, Ibadan/);
+  assert.doesNotMatch(r.ics + r.text, /#claim=|k=|SSECRET|0000abc;drop/);
+  assert.match(r.text, /not in this reminder/);
+  const sender = C.unlockReminder(meta, { role: "sender", nowSeconds: 1893000000 });
+  assert.match(sender.body, /reclaim after expiry/);
+  const openNow = C.unlockReminder({n:"Mama",a:"5",b:"x",r:0,e:1893456000}, { nowSeconds: 1893000000 });
+  assert.equal(openNow.at, 1893000000); assert.match(openNow.body, /already open/);
+});
+t("SAC proof scope claims nothing that is not deployed", () => {
+  const s = C.proofScope();
+  assert.equal(s.network, "Stellar testnet"); assert.equal(s.asset, "native XLM");
+  assert.match(s.primitive, /classic claimable balance/);
+  assert.equal(s.sacImplemented, false); assert.equal(s.sacContractId, null);
+  assert.equal(s.sorobanContractImplemented, false); assert.equal(s.sorobanContractId, null);
+  assert.equal(s.usdcImplemented, false); assert.equal(s.mainnetImplemented, false);
+  assert.match(s.proof, /Horizon claimable_balances/);
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.match(html, /SAC proof, honestly/); assert.match(html, /No SAC deployed/);
+  assert.match(html, /no SAC contract id/); assert.match(html, /No SAC, no Soroban contract, no USDC, no mainnet/);
+  assert.doesNotMatch(html, /(?<!No )SAC (is )?(deployed|live|verified)/i);
+  assert.doesNotMatch(html, /SAC contract id: [A-Z0-9]{20,}/i);
+});
+t("second arena UI wired, dark orbit, no em dash", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+  ["recoveryDemo","threatBtns","threatOut","cryptoProof","cryptoProofBtn","cryptoProofOut",
+   "boundaryDemo","boundaryBtns","boundaryOut","unlockNotice","sacProof",
+   "senderReminderBtn","senderReminderCopy","receiverReminderBtn","receiverReminderCopy"]
+    .forEach(id => assert.ok(html.includes('id="' + id + '"'), id));
+  assert.match(app, /RECOVERY_THREATS/); assert.match(app, /ledgerBoundary/);
+  assert.match(app, /unlockReminder/); assert.match(app, /orbitsend-unlock-reminder\.ics/);
+  assert.match(html, /prepared not sent/); assert.match(html, /nothing is sent/);
+  assert.match(css, /--bg:#05050a/);
+  const core = fs.readFileSync(path.join(__dirname, "..", "core.js"), "utf8");
+  assert.doesNotMatch(html + app + core, /—/);
+});
+
 (async () => {
   const sealed = await C.encryptNote("Vesting tranche 3 of 6, Mama Ìbàdàn", "salt-123");
   n++; console.log("ok note encrypts to AES-GCM ciphertext without plaintext");
@@ -219,5 +306,25 @@ t("claim link fragment carries ciphertext payload plus separate key", () => {
   assert.notEqual(again.key, sealed.key);
   assert.notEqual(again.enc.ct, sealed.enc.ct);
   n++; console.log("ok each note gets a fresh random key and iv");
+  const spec = C.CRYPTO_SPEC;
+  assert.deepEqual([spec.algorithm, spec.keyBits, spec.keyBytes, spec.ivBytes, spec.tagBits, spec.tagBytes, spec.saltBytes],
+    ["AES-GCM", 256, 32, 12, 128, 16, 16]);
+  assert.equal(spec.additionalAuthenticatedData, "none");
+  assert.match(spec.keyLocation, /fragment only/);
+  assert.match(spec.commitment, /SHA-256\(note\|salt\|receiver/);
+  const ivBytes = Buffer.from(sealed.enc.iv.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+  const ctBytes = Buffer.from(sealed.enc.ct.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+  const plainBytes = Buffer.byteLength(JSON.stringify({ note: "Vesting tranche 3 of 6, Mama Ìbàdàn", salt: "salt-123" }), "utf8");
+  assert.equal(ivBytes.length, spec.ivBytes);
+  assert.equal(ctBytes.length, plainBytes + spec.tagBytes, "ciphertext is plaintext plus 16 byte GCM tag");
+  n++; console.log("ok crypto spec sizes match the actual ciphertext");
+  const receiver = "G" + "A".repeat(55);
+  const commitment = await C.sha256Hex(C.commitmentInput(opened.note, opened.salt, receiver));
+  assert.match(commitment, /^[0-9a-f]{64}$/);
+  assert.equal(await C.verifyNoteCommitment(opened.note, opened.salt, receiver, commitment), true);
+  assert.equal(await C.verifyNoteCommitment(opened.note, opened.salt, "G" + "B".repeat(55), commitment), false);
+  assert.equal(await C.verifyNoteCommitment(opened.note + "x", opened.salt, receiver, commitment), false);
+  assert.equal(await C.verifyNoteCommitment(opened.note, opened.salt, receiver, ""), false);
+  n++; console.log("ok note commitment binds note salt and receiver");
   console.log(n + "/" + n + " core tests pass");
 })().catch(e => { console.error(e); process.exit(1); });

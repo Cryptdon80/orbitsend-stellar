@@ -1,5 +1,37 @@
 # OrbitSend evolution log
 
+## 2026-12-23, second Arena review fixes
+
+Five fixes. No deploy, no submission, no new on chain claim.
+
+1. Recovery threat model demo in the Security section, driven by
+   RECOVERY_THREATS in core.js: lost link, leaked link, truncated
+   fragment, site down, sender wallet lost, receiver device lost after
+   claiming, boundary second claim. Each row covers who can act, money,
+   note, recovery and prevention. No reset is promised.
+2. Crypto spec proof. CRYPTO_SPEC states AES-GCM 256 bit key, 12 byte IV,
+   128 bit tag, 16 byte salt, JSON plaintext, fragment only key, SHA-256
+   commitment, no additional authenticated data. Page can run a local
+   sample proof without showing the key. Tests verify IV size, ciphertext
+   equals plaintext plus tag, and commitment binding.
+3. Ledger boundary logic and demo. ledgerBoundary covers release minus 1,
+   release, expiry minus 1 and expiry exactly, with ledger close time as
+   the deciding clock. Amounts finer than one stroop are rejected instead
+   of silently rounded.
+4. Unlock notification prepared. Calendar file with 15 minute alert plus
+   copyable text from sender, receiver and My Orbits. Prepared on device,
+   nothing sent, no contact details collected, no claim link or secret in
+   the reminder.
+5. SAC proof honest. Proof section and proofScope() state classic native
+   XLM claimable balance on testnet only. No SAC, no Soroban contract id,
+   no USDC, no mainnet claimed.
+
+Tests: 44/44 core tests pass.
+
+Open blockers: live deploy, DoraHacks submission, Judge mode live browser
+verification after these changes, demo video, Freighter live test, SAC or
+USDC or mainnet work if ever scoped with real contract and trustline proof.
+
 ## 2026-12-23, Arena review fixes
 
 Implemented four review fixes toward a stronger judging score. No deploy, no

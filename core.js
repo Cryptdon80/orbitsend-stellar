@@ -55,6 +55,11 @@
     if (name.length > 40) return { ok: false, error: "Receiver name is too long." };
     if (!isFinite(amount) || amount < MIN_XLM) return { ok: false, error: "Send at least " + MIN_XLM + " XLM on testnet." };
     if (amount > MAX_XLM) return { ok: false, error: "Testnet demo cap is " + MAX_XLM + " XLM per orbit." };
+    /* Stellar amounts are integer stroops: 1 XLM is 10,000,000 stroops.
+       Reject a finer amount instead of silently rounding it at the ledger
+       boundary. The small epsilon only absorbs binary float noise. */
+    if (Math.abs(amount * 10000000 - Math.round(amount * 10000000)) > 0.000001)
+      return { ok: false, error: "Amount can have at most 7 decimal places, one stroop is the smallest unit." };
     if (mode === "address" && !isStellarAddress(address)) return { ok: false, error: "That receiver address is not a valid Stellar public key (starts with G, 56 characters)." };
     /* Custom dates override the preset selects when supplied. */
     var releaseAt = input.releaseAt ? Math.floor(input.releaseAt) : null;
@@ -148,6 +153,27 @@
     landed: "Landed", claimed: "Claimed", reclaimed: "Reclaimed", unknown: "Check chain"
   };
   function stateLabel(state) { return STATE_LABELS[state] || state; }
+  /* Exact ledger boundary semantics. Stellar evaluates a before absolute
+     time predicate against ledger close time, not the clock on this page.
+     Receiver: NOT(before release) AND before expiry, so the first claimable
+     ledger second is release itself and the last is expiry minus 1.
+     Sender: NOT(before expiry), so reclaim starts at expiry itself. At the
+     expiry second the receiver window is already closed. A release of 0
+     means the receiver window is open from creation. */
+  function ledgerBoundary(nowSeconds, releaseSeconds, expirySeconds) {
+    var now = Math.floor(nowSeconds), release = Math.floor(releaseSeconds || 0), expiry = Math.floor(expirySeconds);
+    var receiverCanClaim = (!release || now >= release) && now < expiry;
+    var senderCanReclaim = now >= expiry;
+    return {
+      nowSeconds: now, releaseSeconds: release, expirySeconds: expiry,
+      state: orbitState(now, expiry, false, release),
+      receiverCanClaim: receiverCanClaim, senderCanReclaim: senderCanReclaim,
+      secondsToRelease: release ? Math.max(0, release - now) : 0,
+      secondsToExpiry: Math.max(0, expiry - now),
+      boundary: now === release && release ? "release second" : now === expiry ? "expiry second" : now === expiry - 1 ? "last claim second" : release && now === release - 1 ? "last sealed second" : "inside window",
+      clockSource: "Stellar ledger close time decides. This page clock is only a guide, so a claim sent in the boundary second can still be rejected if the ledger has not crossed it."
+    };
+  }
   function predicatePlan(releaseSeconds, expirySeconds) {
     return {
       receiver: releaseSeconds ? "AND(NOT(before release), before expiry)" : "before expiry",
@@ -176,6 +202,33 @@
      not depend on the note key. */
   function commitmentInput(note, salt, receiverKey) {
     return String(note || "") + "|" + String(salt || "") + "|" + String(receiverKey || "");
+  }
+  /* Crypto specification, stated once here so the page, tests and README
+     cannot drift apart. No additional authenticated data is used: binding
+     to the receiver comes from the SHA-256 commitment, which the claim page
+     rechecks after decryption. The note key is not derived from a password
+     and there is no key escrow or reset. */
+  var CRYPTO_SPEC = {
+    version: 1, algorithm: "AES-GCM", keyBits: 256, keyBytes: 32,
+    ivBytes: 12, tagBits: 128, tagBytes: 16, saltBytes: 16,
+    plaintext: "JSON object with note and salt",
+    commitment: "SHA-256(note|salt|receiver public key), hex, stored as memo hash",
+    ciphertextLocation: "enc field of the claim payload, safe to store as metadata",
+    keyLocation: "k parameter in the URL fragment only, after the # sign",
+    additionalAuthenticatedData: "none",
+    keyStorage: "never stored, logged, or sent to a server by this app",
+    failureMode: "missing or wrong key, or tampered IV or ciphertext, fails AES-GCM authentication and shows a locked note. The money claim does not depend on the note key."
+  };
+  function sha256Hex(text) {
+    var c = subtleCrypto();
+    return c.subtle.digest("SHA-256", new TextEncoder().encode(String(text || "")))
+      .then(function (digest) {
+        return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      });
+  }
+  function verifyNoteCommitment(note, salt, receiverKey, expectedHex) {
+    if (!expectedHex) return Promise.resolve(false);
+    return sha256Hex(commitmentInput(note, salt, receiverKey)).then(function (hex) { return hex === String(expectedHex).toLowerCase(); });
   }
   function bytesToB64url(bytes) {
     var bin = "";
@@ -286,6 +339,134 @@
       return (state === "sealed" || state === "orbiting") ? sum + Number(o.a || 0) : sum;
     }, 0);
   }
+  /* Recovery threat model. Each scenario is a demo row on the page and a
+     test fixture here, so the copy a judge reads is the copy that is
+     checked. The hard truth stays in every row: there is no OrbitSend
+     server, no password reset, and no one who can reissue a lost link. */
+  var RECOVERY_THREATS = [
+    {
+      id: "lost-link", title: "Claim link lost before expiry",
+      trigger: "Receiver deletes the message or loses the phone holding the only copy.",
+      whoCanAct: "Sender only, and only after expiry.",
+      money: "Receiver cannot claim. At expiry the sender reclaims the full amount, then can send a fresh orbit.",
+      note: "Note stays locked with the lost link. Nobody can read or reset it.",
+      recovery: "Use the recovery kit to find the balance id and expiry, wait for expiry, reclaim, resend.",
+      prevention: "Download the recovery kit at creation and keep the full link in two private places."
+    },
+    {
+      id: "leaked-link", title: "Claim link leaked or forwarded",
+      trigger: "Anyone else gets the full link, including a screenshot of its QR code.",
+      whoCanAct: "Whoever holds the link first, once the orbit opens and before expiry. That includes the sender.",
+      money: "First valid claim wins. The claimable balance is deleted, so a second claim finds nothing.",
+      note: "The holder can also decrypt the private note if the k= part is included.",
+      recovery: "No clawback before expiry, by design. If it has not opened yet, the sender still cannot pull it back early.",
+      prevention: "Send privately, never post the link or QR publicly, and treat both like cash."
+    },
+    {
+      id: "truncated-link", title: "Link copied without the fragment",
+      trigger: "A chat app or copy action drops everything after the # sign, or only part of it.",
+      whoCanAct: "Nobody with the truncated copy. The original full link still works.",
+      money: "No claim from a damaged copy. Money stays in orbit until a full link claims or the sender reclaims after expiry.",
+      note: "Missing k= means a locked note even if the claim part survived. The money claim can still work then.",
+      recovery: "Ask the sender to resend the complete link and compare its length before opening.",
+      prevention: "Copy in full, keep the recovery kit, and test that the claim page loads the right amount and expiry."
+    },
+    {
+      id: "site-down", title: "OrbitSend site is down",
+      trigger: "Static host outage, domain problem, or this page will not load.",
+      whoCanAct: "Receiver or sender with any Stellar wallet or SDK, using the recovery kit instructions.",
+      money: "Money is on Stellar testnet, not on the site. Claim or reclaim submits claimClaimableBalance directly.",
+      note: "Decrypt locally with the fragment key. No server is needed and none ever had the key.",
+      recovery: "Verify the balance id on Horizon, decode the claim token offline on your own device, submit on testnet.",
+      prevention: "Keep the printed or downloaded recovery kit with balance id, dates and Horizon link."
+    },
+    {
+      id: "sender-wallet-lost", title: "Sender wallet lost",
+      trigger: "Sender loses the demo wallet session or the Freighter account that created the orbit.",
+      whoCanAct: "Receiver can still claim with the link. Nobody can reclaim as the sender without that wallet.",
+      money: "If the receiver claims, all is well. If nobody claims and the sender wallet is gone, the balance can stay unclaimed after expiry.",
+      note: "Note is unaffected. It opens with the link key.",
+      recovery: "Restore the sender wallet from its own backup. OrbitSend cannot restore it and never held it.",
+      prevention: "Use a backed up wallet for anything that matters. The demo wallet is for testnet judging only."
+    },
+    {
+      id: "receiver-device-lost-after-claim", title: "Receiver device lost after claiming",
+      trigger: "Claim succeeded and the link key was retired, then the fresh device key was not saved.",
+      whoCanAct: "Only whoever saved the fresh secret shown at claim time.",
+      money: "Claimed XLM sits in the receiver account. The old link key has weight 0 and cannot move it.",
+      note: "Note was already decrypted on that device. It is not stored by OrbitSend.",
+      recovery: "Restore the fresh secret from the receiver backup. There is no OrbitSend reset.",
+      prevention: "At claim time, save the fresh secret offline before closing the page, or claim straight to an address already backed up."
+    },
+    {
+      id: "clock-boundary", title: "Claim sent in the boundary second",
+      trigger: "Page clock says open, but the ledger close time has not crossed release or expiry yet.",
+      whoCanAct: "The network decides. Early claim and early reclaim return op_cannot_claim.",
+      money: "No money moves on a rejected attempt. Retry after the boundary and the same claim can succeed.",
+      note: "Note decryption is local and unaffected by ledger time.",
+      recovery: "Wait a few seconds, check Track on Horizon, then retry. A rejection at the boundary is the lock working.",
+      prevention: "Do not race the exact second for rent or fees. Leave a margin after release and before expiry."
+    }
+  ];
+  function recoveryThreat(id) {
+    return RECOVERY_THREATS.filter(function (t) { return t.id === id; })[0] || RECOVERY_THREATS[0];
+  }
+  /* Unlock notification, prepared locally. This build has no server and no
+     push service, so nothing is sent and no email or phone number is
+     collected. The prepared artefact is a calendar file plus copyable text.
+     It deliberately excludes the claim link and every secret: a calendar
+     invite is often synced or shared, a bearer link must not ride along. */
+  function icsEscape(text) {
+    return String(text || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  }
+  function icsDate(seconds) {
+    return new Date(seconds * 1000).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  }
+  function unlockReminder(meta, options) {
+    meta = meta || {}; options = options || {};
+    var release = Math.floor(meta.r || 0), expiry = Math.floor(meta.e || 0);
+    var at = release || Math.floor(options.nowSeconds || Date.now() / 1000);
+    var role = options.role === "sender" ? "sender" : "receiver";
+    var title = "OrbitSend unlock: " + (meta.a || "?") + " XLM for " + (meta.n || "receiver");
+    var body = (release ? "This orbit opens now on Stellar testnet. " : "This orbit is already open on Stellar testnet. ") +
+      "Open your private claim link to claim before expiry" + (expiry ? " (" + new Date(expiry * 1000).toISOString() + ")" : "") +
+      ". The claim link is not in this reminder on purpose. Keep it private, like cash. " +
+      (role === "sender" ? "If nobody claims, you can reclaim after expiry." : "If you lost the link, ask the sender to reclaim after expiry and resend.");
+    var uid = "orbitsend-" + String(meta.b || "orbit").replace(/[^A-Za-z0-9]/g, "").slice(0, 40) + "-" + at + "@orbitsend.local";
+    var lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OrbitSend//Unlock reminder//EN",
+      "BEGIN:VEVENT", "UID:" + uid,
+      "DTSTAMP:" + icsDate(Math.floor(options.nowSeconds || Date.now() / 1000)),
+      "DTSTART:" + icsDate(at), "DTEND:" + icsDate(at + 900),
+      "SUMMARY:" + icsEscape(title), "DESCRIPTION:" + icsEscape(body),
+      "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(title), "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"
+    ];
+    return {
+      prepared: true, sent: false, channel: "calendar file plus copyable text, prepared on this device",
+      title: title, body: body, at: at, expiryAt: expiry,
+      text: title + "\n" + body + "\nOpens: " + new Date(at * 1000).toISOString() + (expiry ? "\nExpires: " + new Date(expiry * 1000).toISOString() : ""),
+      ics: lines.join("\r\n") + "\r\n",
+      containsClaimLink: false, containsSecret: false
+    };
+  }
+  /* SAC proof scope, stated honestly. A Stellar Asset Contract is the
+     Soroban contract interface for a classic Stellar asset. This build
+     does not deploy or call one. It uses a classic claimable balance of
+     native XLM on testnet, proved by Horizon records and transaction
+     hashes. There is no SAC contract id, no Soroban contract, no USDC and
+     no mainnet deployment to point at, and the page must not imply one. */
+  var PROOF_SCOPE = {
+    network: "Stellar testnet", asset: "native XLM",
+    primitive: "classic claimable balance with claim predicates",
+    sacImplemented: false, sacContractId: null,
+    sorobanContractImplemented: false, sorobanContractId: null,
+    usdcImplemented: false, mainnetImplemented: false,
+    proof: "Horizon claimable_balances record plus create, claim and reclaim transaction hashes on stellar.expert testnet",
+    sacNote: "SAC is the Soroban wrapper interface for classic assets. OrbitSend v1 needs no contract call, so no SAC is deployed or invoked. A future Soroban version would publish its contract id and invocation hashes before claiming SAC proof."
+  };
+  function proofScope() { return Object.assign({}, PROOF_SCOPE); }
+
   /* Recovery kit: plain text the sender or receiver can print or save.
      It never contains a raw private key unless the user explicitly asks
      to include one, and then it carries a warning at the top and beside
@@ -333,6 +514,9 @@
     lines.push("The private note key lives only in the link fragment (the k= part after #).");
     lines.push("If that part is lost, the note stays locked forever. The money claim itself");
     lines.push("still works with the claim part of the link.");
+    lines.push("Unlock reminder: prepare the calendar file from OrbitSend before you close");
+    lines.push("the tab. It is made on your device, nothing is sent, and it deliberately");
+    lines.push("does not contain the claim link or any secret.");
     lines.push("");
     lines.push("If the OrbitSend site is down:");
     lines.push("The money is on Stellar, not on the site. Check the balance at the Horizon");
@@ -370,9 +554,14 @@
     feeExplanation: feeExplanation,
     predicatePlan: predicatePlan, validateSend: validateSend,
     expiryFrom: expiryFrom, orbitState: orbitState, stateLabel: stateLabel,
+    ledgerBoundary: ledgerBoundary,
     countdown: countdown, commitmentInput: commitmentInput,
+    CRYPTO_SPEC: CRYPTO_SPEC, sha256Hex: sha256Hex,
+    verifyNoteCommitment: verifyNoteCommitment,
     encryptNote: encryptNote, decryptNote: decryptNote,
     buildClaimLink: buildClaimLink, parseClaimFragment: parseClaimFragment,
+    RECOVERY_THREATS: RECOVERY_THREATS, recoveryThreat: recoveryThreat,
+    unlockReminder: unlockReminder, PROOF_SCOPE: PROOF_SCOPE, proofScope: proofScope,
     recoveryKitText: recoveryKitText,
     encodeClaim: encodeClaim, decodeClaim: decodeClaim,
     filterOrbits: filterOrbits, totalInOrbit: totalInOrbit,

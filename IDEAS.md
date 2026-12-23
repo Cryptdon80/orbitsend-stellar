@@ -15,3 +15,14 @@ Later work only, none of this is implemented or claimed:
   each tranche still its own claimable balance.
 - Claim completion tracking for senders who opt in, without analytics on
   the claim page and without ever touching the note key.
+
+- Real unlock push or email only with explicit opt in, a server that never
+  sees claim links or note keys, and delivery proof. The calendar file is
+  the no server version and must stay available.
+- SAC or Soroban version only if a contract adds a rule claimable balances
+  cannot express. Publish contract id, wrapped asset and invocation hashes
+  before any SAC proof language returns.
+- Boundary margin guidance in the send review, warning when release or
+  expiry sits within a few minutes of a hard real world deadline.
+- Recovery drill mode that walks a sender through kit download, reminder
+  preparation and a truncated link check before the first real orbit.

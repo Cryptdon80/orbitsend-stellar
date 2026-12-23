@@ -209,3 +209,32 @@ html[data-theme="light"] .track-out pre{background:var(--panel)}
 .kit-btn{background:none;border:none;color:var(--accent);cursor:pointer;padding:0;font:inherit}
 .kit-btn:hover{text-decoration:underline}
 @media(max-width:520px){.kit-row .btn{flex:1}}
+
+/* Second Arena review: threat demo, crypto proof, boundaries, SAC scope */
+.proof-scope{margin-top:12px}
+.scope-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.scope-grid div{border:1px solid var(--line);border-radius:16px;padding:16px;background:rgba(255,255,255,.03)}
+html[data-theme="light"] .scope-grid div{background:var(--panel)}
+.scope-grid strong{display:block;margin-bottom:6px}
+.scope-grid span{color:var(--muted);font-size:14px}
+.demo-card{margin-top:18px}
+.demo-grid{margin-top:18px}
+.demo-grid .demo-card{margin-top:0}
+.threat-btns{margin:14px 0}
+.threat-out{border:1px solid var(--line);border-radius:16px;padding:18px;background:rgba(255,255,255,.03)}
+html[data-theme="light"] .threat-out{background:var(--panel)}
+.threat-out h4{margin:0 0 10px;font-size:18px}
+.threat-out dl{display:grid;gap:10px;margin:0}
+.threat-out dl div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px}
+.threat-out dt{font-weight:850;color:var(--text)}
+.threat-out dd{margin:0;color:var(--muted)}
+.spec-list{color:var(--muted);padding-left:20px;display:grid;gap:8px}
+.boundary-btns{margin:14px 0}
+.boundary-verdict{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.boundary-verdict span{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px}
+.boundary-verdict .yes{color:#cfc8ff;background:var(--tint);border-color:transparent}
+.boundary-verdict .no{color:var(--warn)}
+@media(max-width:900px){.scope-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.threat-out dl div{grid-template-columns:minmax(0,1fr);gap:2px}.threat-btns .preset,.boundary-btns .preset{flex:1}}
+.threat-btns .preset,.boundary-btns .preset{border-radius:14px;line-height:1.25;text-align:center}
+@media(max-width:520px){.threat-btns .preset{flex:1 1 42%}.boundary-btns .preset{flex:1 1 42%}}

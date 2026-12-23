@@ -198,10 +198,12 @@
             <a class="btn ghost" id="openLink" href="#claim">Open it as the receiver</a>
             <a class="btn ghost" id="createTxLink" target="_blank" rel="noopener">View create transaction</a>
           </div>
-          <p class="warn">Anyone holding this link can claim once it opens, like cash in an envelope. Send it privately and copy it in full, including everything after the # sign: that fragment carries the claim secret and the private note key, and browsers do not send fragments to servers. A lost link means the receiver cannot claim, and you reclaim after expiry. Download the recovery kit now and store it privately.</p>
+          <p class="warn">Anyone holding this link can claim once it opens, like cash in an envelope. Send it privately and copy it in full, including everything after the # sign: that fragment carries the claim secret and the private note key, and browsers do not send fragments to servers. A lost link means the receiver cannot claim, and you reclaim after expiry. Download the recovery kit now and store it privately. Prepare the unlock reminder too: it is a calendar file made on this device, nothing is sent, and it deliberately leaves the claim link out.</p>
           <div class="row kit-row">
             <button class="btn ghost" id="senderKitBtn" type="button">Download recovery kit</button>
             <button class="btn ghost" id="senderKitPrint" type="button">Print recovery kit</button>
+            <button class="btn ghost" id="senderReminderBtn" type="button">Prepare unlock reminder</button>
+            <button class="btn ghost" id="senderReminderCopy" type="button">Copy reminder text</button>
           </div>
           <label class="ack"><input type="checkbox" id="kitIncludeSecret"> Also include the raw claim secret in the kit. Dangerous: anyone who reads the file controls the money. Off by default, only for an offline backup you control.</label>
         </div>
@@ -267,6 +269,8 @@
       <div class="row kit-row">
         <button class="btn ghost" id="receiverKitBtn" type="button">Download recovery kit</button>
         <button class="btn ghost" id="receiverKitPrint" type="button">Print recovery kit</button>
+        <button class="btn ghost" id="receiverReminderBtn" type="button">Prepare unlock reminder</button>
+        <button class="btn ghost" id="receiverReminderCopy" type="button">Copy reminder text</button>
       </div>
       <label class="ack"><input type="checkbox" id="claimKitIncludeSecret"> Also include the raw claim secret in the kit. Dangerous: anyone who reads the file controls the money. Off by default, only for an offline backup you control.</label>
       <p class="mono break" id="claimMeta"></p>
@@ -287,6 +291,15 @@
       <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/48f62195eb15b4e3f6c5cedc6158d1b40f079b2081685b4b7cbf5b1bd444c2d9"><div><strong>Orbit created, 25 XLM</strong><span>Verified run · balance 0000000072...856bf1cf64</span></div><span class="mono">48f62195eb...444c2d9</span></a>
       <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/ea612cff4a38e3f338f3d5ce03f0475b036a800e5792333740ce73a11163d15a"><div><strong>Receiver claimed</strong><span>Verified run · claimable balance deleted on claim</span></div><span class="mono">ea612cff4a...63d15a</span></a>
       <div class="entry"><div><strong>Early sender reclaim rejected</strong><span>Network returned op_cannot_claim before expiry</span></div><span class="mono">no hash, rejected</span></div>
+    </div>
+    <div class="card proof-scope" id="sacProof">
+      <div class="card-top"><h3>SAC proof, honestly</h3><span class="chip">No SAC deployed</span></div>
+      <p class="note">A Stellar Asset Contract (SAC) is the Soroban contract interface for a classic Stellar asset. OrbitSend v1 does not deploy or call one, because a classic claimable balance already enforces the dates. So there is no SAC contract id and no Soroban invocation hash to show, and this page will not invent one.</p>
+      <div class="scope-grid">
+        <div><strong>Proved here</strong><span>Native XLM on Stellar testnet, classic claimable balance, receiver and sender predicates, Horizon record, create, claim and reclaim hashes above.</span></div>
+        <div><strong>Not claimed</strong><span>No SAC, no Soroban contract, no USDC, no mainnet. USDC would need a receiver trustline first. Mainnet would need sponsored reserves or an anchor cash out path.</span></div>
+        <div><strong>What SAC proof would require</strong><span>A published contract id, the asset it wraps, and invocation transaction hashes a judge can open. Until those exist, SAC stays a future option, not a feature.</span></div>
+      </div>
     </div>
     <div class="ledger local" id="ledger">
       <p class="empty">No transactions from this browser yet. Your first orbit will appear here with its hash.</p>
@@ -334,6 +347,42 @@
         <li>Network fees: about 0.00001 XLM per operation. Creation is 2 operations in link mode, 1 in address mode, paid by the sender. The review box shows the exact total debit.</li>
         <li>The claim is not gasless. In link mode the receiver account pays about 0.00002 XLM (claim plus key rotation) out of the 2 XLM funding the sender already sent. In address mode the receiver pays about 0.00001 XLM from their own account. Reclaim costs the sender about 0.00001 XLM.</li>
         <li>Sponsored reserves are the mainnet path: a sponsor covers the receiver account and entry reserves so no gift funding is needed. Not implemented in this testnet build, and this page will not claim otherwise.</li>
+      </ul>
+    </div>
+
+    <div class="card demo-card" id="recoveryDemo">
+      <div class="card-top"><h3>Recovery threat model demo</h3><span class="chip">Tap a failure</span></div>
+      <p class="note">No server, no reset, no reissued link. Pick what went wrong and read exactly who can act, what happens to the money and the note, and how recovery works before anyone sends.</p>
+      <div class="presets threat-btns" id="threatBtns" aria-label="Recovery scenarios"></div>
+      <div class="threat-out" id="threatOut" aria-live="polite"></div>
+    </div>
+
+    <div class="grid2 demo-grid">
+      <div class="card demo-card" id="cryptoProof">
+        <div class="card-top"><h3>Crypto spec, proved locally</h3><span class="chip violet">AES-GCM</span></div>
+        <ul class="spec-list">
+          <li>AES-GCM, fresh random 256 bit key, 12 byte IV, 128 bit authentication tag per note.</li>
+          <li>Plaintext is JSON of note plus 16 byte salt. Ciphertext in the link payload, key only in the fragment.</li>
+          <li>On chain: only SHA-256(note|salt|receiver) as memo hash. No additional authenticated data, receiver binding is rechecked from that commitment.</li>
+          <li>No password, no escrow, no reset. Wrong key or tampered ciphertext fails authentication.</li>
+        </ul>
+        <button class="btn ghost" id="cryptoProofBtn" type="button">Run local crypto proof</button>
+        <p class="status" id="cryptoProofOut" role="status">Not run yet. It encrypts a sample note on this device and never shows the key.</p>
+      </div>
+      <div class="card demo-card" id="boundaryDemo">
+        <div class="card-top"><h3>Ledger boundary demo</h3><span class="chip">Exact seconds</span></div>
+        <p class="note">Demo orbit opens at second 100 and expires at second 200. Stellar ledger close time decides, not this page clock.</p>
+        <div class="presets boundary-btns" id="boundaryBtns" aria-label="Ledger boundary seconds"></div>
+        <div class="threat-out" id="boundaryOut" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="honest" id="unlockNotice">
+      <h3>Unlock notification, prepared not sent</h3>
+      <ul>
+        <li>After creating or opening an orbit, use Prepare unlock reminder to download a calendar file for the opening time, with a 15 minute alert.</li>
+        <li>It is prepared on your device. This build has no server, no push service, and collects no email or phone number, so nothing is sent for you.</li>
+        <li>The reminder deliberately contains no claim link and no secret. Calendars sync and get shared, bearer links must not ride along. Keep the link and recovery kit separately.</li>
       </ul>
     </div>
   </section>

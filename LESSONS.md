@@ -15,3 +15,17 @@
   not discovered after.
 - Claimable balances beat a Soroban contract for v1. The predicate pair is
   the product. A contract would add audit surface without adding a rule.
+
+- Threat models belong in the product, not only in docs. A judge tapping
+  lost link, leaked link and site down learns the recovery truth faster
+  than a paragraph of reassurance, and the same rows can be unit tested.
+- Boundary seconds are where time lock products lie by accident. Release
+  itself is claimable, expiry itself is not, and ledger close time beats
+  the page clock. Say it, demo it, test the exact seconds.
+- A reminder must never carry a bearer link. Calendars sync, invites get
+  forwarded, and a helpful notification can become the leak.
+- Naming what is not deployed is proof hygiene. No SAC, no USDC and no
+  mainnet, stated beside the hashes, protects the real testnet proof from
+  looking inflated.
+- Crypto specs need measurable checks. Key, IV and tag sizes plus
+  ciphertext length turn AES-GCM from a label into a repeatable proof.
