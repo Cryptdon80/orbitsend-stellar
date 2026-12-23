@@ -1,0 +1,12 @@
+{
+  "name": "orbitsend-stellar",
+  "version": "1.0.0",
+  "description": "Send XLM to someone with no wallet yet. Claimable balance in orbit until claimed or reclaimed.",
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 -m http.server 4176",
+    "test": "node tests/core.test.js",
+    "demo:testnet": "node scripts/demo-testnet.js"
+  },
+  "dependencies": { "@stellar/stellar-sdk": "^13.0.0" }
+}

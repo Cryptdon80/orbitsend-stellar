@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitSend. Send now. Arrive when it matters.</title>
+<meta name="description" content="OrbitSend seals XLM in a Stellar claimable balance until the right moment. Receiver claims with one link, no wallet needed first. Nobody claims, sender reclaims. Stellar enforces the rules, no server holds the money.">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#top" aria-label="OrbitSend home">
+    <img src="logo.svg" alt="" width="34" height="34">
+    <span>Orbit<em>Send</em></span>
+  </a>
+  <nav class="desk" aria-label="Main">
+    <a href="#send">Send</a><a href="#orbits">My Orbits</a><a href="#claim">Claim</a><a href="#proof">Proof</a><a href="#how">How it works</a><a href="#security">Security</a>
+  </nav>
+  <div class="top-right">
+    <span class="net" id="netPill"><i></i>Stellar testnet</span>
+    <button class="theme-btn" id="themeBtn" aria-label="Switch to light theme" title="Switch theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    </button>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+  </div>
+</header>
+<div class="menu" id="menu" hidden>
+  <a href="#send">Send</a><a href="#orbits">My Orbits</a><a href="#claim">Claim</a><a href="#proof">Proof</a><a href="#how">How it works</a><a href="#security">Security</a><a href="#docs">Docs</a>
+  <p>Testnet demo. Real transactions, play money. No sign in needed to look around.</p>
+</div>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="proof-pill"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span id="ledgerPill">Connecting to Horizon testnet</span></p>
+      <h1>Send now. <span class="hl">Arrive when it matters.</span></h1>
+      <p class="lede">Send money today. Keep it sealed until the right moment. Let Stellar enforce when it opens. Birthday gifts, rent, school fees, creator payouts. They claim with one link, no wallet needed first. Nobody claims, it comes back to you. No OrbitSend server holds your money.</p>
+      <p class="typing" aria-label="Money waits in orbit until they claim it."><span id="typingPhrase" aria-hidden="true"></span><span class="caret" aria-hidden="true"></span></p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#send">Send money<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+        <button class="btn ghost" id="judgeBtn" type="button">Judge mode, 2 minute lock</button>
+        <a class="btn ghost" href="#claim">I received a link</a>
+      </div>
+      <p class="no-signin">No sign in to look around. Connect a demo wallet or Freighter only when you are ready to send.</p>
+      <ul class="checks">
+        <li>Receiver needs no wallet or seed phrase first</li>
+        <li>Sealed until the opening moment you choose</li>
+        <li>Sender reclaims after expiry, network enforced</li>
+        <li>Every step is a real testnet transaction</li>
+      </ul>
+    </div>
+
+    <div class="dashboard" aria-label="OrbitSend product dashboard">
+      <div class="dash-head">
+        <div class="dash-id">
+          <span class="dash-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span>
+          <div><strong>Orbit dashboard</strong><span>Claimable balance, live status</span></div>
+        </div>
+        <canvas id="orbitCanvas" width="220" height="220" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="dash-status">
+        <span class="stage-tag" id="stageTag">READY</span>
+        <strong id="stageTitle">No orbit yet</strong>
+        <span id="stageSub">Connect a demo wallet below, then send your first orbit. Or press Judge mode.</span>
+        <div class="expiry-row">
+          <span class="expiry"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="dashCountdown">Countdown appears here once an orbit is created.</span></span>
+          <span class="chip lime" id="dashStatus">Waiting</span>
+        </div>
+      </div>
+
+      <div class="qr-panel">
+        <canvas id="qrPattern" width="120" height="120" aria-label="QR code for the claim link"></canvas>
+        <div class="qr-copy">
+          <strong><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>Claim link</strong>
+          <p id="dashLinkState">Your claim link and its QR code appear here after you send. Share the link privately, like cash in an envelope.</p>
+          <button class="btn primary small" id="dashCopy" type="button">Copy claim link</button>
+          <p class="qr-label" id="qrLabel">Real scannable QR code once your link exists.</p>
+        </div>
+      </div>
+
+      <div class="dash-proof">
+        <p class="dash-proof-title">Verified testnet proof, 23 Dec 2026</p>
+        <a class="proof-row" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d">
+          <span class="proof-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span>
+          <span class="proof-main"><strong>Sealed orbit created, 25 XLM</strong><small class="mono">48e66e00bf...30c775d</small></span>
+          <span class="proof-state">On chain</span>
+        </a>
+        <a class="proof-row" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08">
+          <span class="proof-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></span>
+          <span class="proof-main"><strong>Claimed after opening, key retired</strong><small class="mono">c06d632727...6aaf08</small></span>
+          <span class="proof-state">Claimed</span>
+        </a>
+        <div class="proof-row static">
+          <span class="proof-ic warn-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg></span>
+          <span class="proof-main"><strong>Early claim and reclaim</strong><small class="mono">rejected by network, op_cannot_claim</small></span>
+          <span class="proof-state muted-state">Rejected</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="judge" hidden>
+    <div class="panel-head">
+      <p class="kicker">Judge mode</p>
+      <h2>Sealed, rejected, opened, claimed. Live.</h2>
+      <p>One button creates a real orbit that opens in 2 minutes and expires in 5, tries an early claim and an early reclaim so the network itself rejects both, then claims when it opens. A second orbit is left unclaimed for reclaim after expiry.</p>
+    </div>
+    <div class="card">
+      <ol class="judge-log" id="judgeLog"></ol>
+      <p class="status" id="judgeStatus" role="status"></p>
+    </div>
+  </section>
+
+  <section class="panel" id="send">
+    <div class="panel-head">
+      <p class="kicker">01 · Send</p>
+      <h2>Connect a wallet. Then send.</h2>
+      <p>No account and no password. The demo wallet is created in your browser and funded by Friendbot on testnet. Or connect Freighter if you have it. Secrets never leave this tab. Never paste a real secret key anywhere, including here.</p>
+    </div>
+    <div class="grid2">
+      <div class="card wallet">
+        <div class="card-top"><h3>Connect wallet</h3><span class="chip" id="walletChip">Not connected</span></div>
+        <p class="mono break" id="walletKey">No wallet connected yet. Browsing needs no sign in.</p>
+        <p class="balance"><span id="walletBalance">0</span> <small>XLM testnet</small></p>
+        <div class="row">
+          <button class="btn primary" id="makeWallet">Connect demo wallet</button>
+          <button class="btn ghost" id="freighterBtn">Connect Freighter</button>
+          <button class="btn ghost" id="refreshWallet" disabled>Refresh balance</button>
+        </div>
+        <p class="note" id="walletNote">Friendbot gives testnet XLM free. This is play money for judging the flow.</p>
+        <div class="presets" id="presets" aria-label="Purpose presets"></div>
+      </div>
+      <form class="card" id="sendForm">
+        <div class="card-top"><h3>New orbit</h3><span class="chip violet">Claimable balance</span></div>
+        <label>Receiver name
+          <input id="recvName" autocomplete="off" placeholder="Mama in Ibadan" maxlength="40">
+        </label>
+        <div class="row fields">
+          <label>Amount, XLM
+            <input id="amount" type="number" min="1" max="1000" step="0.5" value="25">
+          </label>
+          <label>Receiver
+            <select id="receiverMode">
+              <option value="link">No wallet yet, claim link</option>
+              <option value="address">Already has a wallet address</option>
+            </select>
+          </label>
+        </div>
+        <label id="addressWrap" hidden>Receiver Stellar address
+          <input id="receiverAddress" autocomplete="off" placeholder="G..." maxlength="56">
+        </label>
+        <div class="row fields">
+          <label>Time capsule, when it opens
+            <select id="releaseId"></select>
+          </label>
+          <label>Claim window, expiry
+            <select id="windowId"></select>
+          </label>
+        </div>
+        <div class="row fields">
+          <label>Or exact opening time, local
+            <input id="releaseAt" type="datetime-local">
+          </label>
+          <label>Or exact expiry, local
+            <input id="expiryAt" type="datetime-local">
+          </label>
+        </div>
+        <label>Sealed note, optional
+          <input id="sealedNote" autocomplete="off" maxlength="80" placeholder="Happy birthday Mama">
+        </label>
+        <div class="review" id="reviewBox" aria-live="polite"></div>
+        <label class="ack"><input type="checkbox" id="ackRisk"> I understand the claim link is like cash. Anyone holding it, including me, can claim once it opens, until expiry.</label>
+        <button class="btn primary big" id="sendBtn" type="submit" disabled>Create the orbit</button>
+        <p class="status" id="sendStatus" role="status"></p>
+      </form>
+    </div>
+    <div class="card link-card" id="linkCard" hidden>
+      <div class="card-top"><h3>Claim link for <span id="linkName"></span></h3><span class="chip lime" id="linkCountdown"></span></div>
+      <div class="link-grid">
+        <div>
+          <canvas id="qrPatternLarge" width="180" height="180" aria-label="QR code for the claim link"></canvas>
+          <p class="qr-label">Scan to open the claim page. Treat the QR like the link, it carries the claim secret.</p>
+        </div>
+        <div class="link-main">
+          <p class="mono break" id="claimLink"></p>
+          <div class="row">
+            <button class="btn primary" id="copyLink">Copy claim link</button>
+            <a class="btn ghost" id="whatsLink" target="_blank" rel="noopener">Share on WhatsApp</a>
+            <a class="btn ghost" id="openLink" href="#claim">Open it as the receiver</a>
+            <a class="btn ghost" id="createTxLink" target="_blank" rel="noopener">View create transaction</a>
+          </div>
+          <p class="warn">Anyone holding this link can claim once it opens, like cash in an envelope. Send it privately. The secret sits in the link fragment after #, which browsers do not send to servers. A lost link means the receiver cannot claim, and you reclaim after expiry.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="orbits">
+    <div class="panel-head">
+      <p class="kicker">02 · My Orbits</p>
+      <h2>Everything you sent, read from the chain.</h2>
+      <p>Saved in this browser as metadata only. Claim secrets are never stored here. Status refresh checks Horizon, the chain is the source of truth.</p>
+    </div>
+    <div class="card">
+      <div class="orbit-tools">
+        <input id="orbitSearch" type="search" placeholder="Search name, purpose, balance id">
+        <select id="orbitFilter">
+          <option value="all">All states</option><option value="sealed">Sealed</option>
+          <option value="orbiting">Open to claim</option><option value="reclaimable">Expired</option>
+          <option value="landed">Landed</option>
+        </select>
+        <button class="btn ghost" id="orbitRefresh" type="button">Refresh from chain</button>
+      </div>
+      <p class="note" id="orbitTotal">Total in orbit: 0 XLM</p>
+      <div class="ledger" id="orbitList"><p class="empty">No orbits from this browser yet. Send one above or press Judge mode.</p></div>
+    </div>
+    <div class="card track-card">
+      <div class="card-top"><h3>Track or verify any orbit</h3><span class="chip">Public</span></div>
+      <p class="note">Paste a claimable balance id. Anyone can verify amount, sponsor and claim conditions on Horizon. Private notes never appear here.</p>
+      <div class="orbit-tools">
+        <input id="trackId" placeholder="Claimable balance id, 00000000...">
+        <button class="btn primary" id="trackBtn" type="button">Verify on chain</button>
+      </div>
+      <div id="trackOut" class="track-out" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="claim">
+    <div class="panel-head">
+      <p class="kicker">03 · Claim</p>
+      <h2>Open the link. The money lands.</h2>
+      <p>Your wallet was funded when the orbit was created, so claiming needs no Friendbot and no seed phrase first. At claim time the link key is retired and replaced with a fresh key made on your device, or the money is sent straight to your own address.</p>
+    </div>
+    <div class="card claim-card">
+      <div class="card-top"><h3 id="claimTitle">No claim link loaded</h3><span class="chip" id="claimChip">Waiting</span></div>
+      <p id="claimBody">Create an orbit above, or open a claim link someone sent you.</p>
+      <p class="note" id="claimCountdown"></p>
+      <label>Optional, send claimed XLM to my own address instead
+        <input id="claimDest" autocomplete="off" placeholder="G... your own Stellar address" maxlength="56">
+      </label>
+      <div class="row">
+        <button class="btn primary big" id="claimBtn" disabled>Claim to my new wallet</button>
+        <button class="btn ghost" id="reclaimBtn" disabled>Sender reclaim, after expiry</button>
+      </div>
+      <p class="status" id="claimStatus" role="status"></p>
+      <div id="newKeyBox" class="new-key" hidden>
+        <h4>Save your new wallet key now</h4>
+        <p class="note">The claim link key has been disabled on chain. This fresh secret, made on your device, is now the only key to your wallet. OrbitSend never sees it. Save it somewhere safe, anyone with it controls the money.</p>
+        <p class="mono break" id="newKeySecret"></p>
+        <button class="btn ghost" id="copyNewKey" type="button">Copy secret key</button>
+      </div>
+      <p class="mono break" id="claimMeta"></p>
+    </div>
+  </section>
+
+  <section class="panel" id="proof">
+    <div class="panel-head">
+      <p class="kicker">04 · Proof</p>
+      <h2>Do not trust the page. Check the chain.</h2>
+      <p>Verified proof run from 23 Dec 2026 first, then every orbit, claim, reclaim and rejected attempt from this browser with its hash or network rejection.</p>
+    </div>
+    <div class="ledger verified">
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d"><div><strong>Sealed orbit created, 25 XLM, receiver funded in same transaction</strong><span>Judge flow run · balance 0000000000...de53ee3a · note hash in memo</span></div><span class="mono">48e66e00bf...30c775d</span></a>
+      <div class="entry"><div><strong>Early claim and early reclaim both rejected</strong><span>Network returned op_cannot_claim for both before release and expiry</span></div><span class="mono">no hash, rejected</span></div>
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08"><div><strong>Claimed after opening, link key retired</strong><span>Receiver balance 26.99997 XLM · master weight 0, fresh device signer weight 1</span></div><span class="mono">c06d632727...6aaf08</span></a>
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123"><div><strong>Unclaimed orbit reclaimed after expiry</strong><span>Second orbit, 5 XLM, returned to sender by predicate</span></div><span class="mono">dd7358acdd...73123</span></a>
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/48f62195eb15b4e3f6c5cedc6158d1b40f079b2081685b4b7cbf5b1bd444c2d9"><div><strong>Orbit created, 25 XLM</strong><span>Verified run · balance 0000000072...856bf1cf64</span></div><span class="mono">48f62195eb...444c2d9</span></a>
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/ea612cff4a38e3f338f3d5ce03f0475b036a800e5792333740ce73a11163d15a"><div><strong>Receiver claimed</strong><span>Verified run · claimable balance deleted on claim</span></div><span class="mono">ea612cff4a...63d15a</span></a>
+      <div class="entry"><div><strong>Early sender reclaim rejected</strong><span>Network returned op_cannot_claim before expiry</span></div><span class="mono">no hash, rejected</span></div>
+    </div>
+    <div class="ledger local" id="ledger">
+      <p class="empty">No transactions from this browser yet. Your first orbit will appear here with its hash.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="how">
+    <div class="panel-head">
+      <p class="kicker">How it works</p>
+      <h2>One Stellar primitive. Two predicates. Zero custody.</h2>
+    </div>
+    <div class="steps">
+      <article><span>1</span><h3>Create and seal</h3><p>One transaction funds the receiver account and creates the claimable balance. Receiver may claim only at or after release and before expiry. Sender may claim only at or after expiry. Stellar predicates enforce all three moments.</p></article>
+      <article><span>2</span><h3>Share and wait</h3><p>Share the claim link or QR privately. The note stays in the link, only its salted SHA-256 hash is on chain. Amounts, addresses and times are public. Sealed means time locked, not hidden.</p></article>
+      <article><span>3</span><h3>Claim or reclaim</h3><p>Receiver claims and the link key is retired in the same transaction. Nobody claims, the sender reclaims after expiry. Early claim and early reclaim are rejected by the network, try Judge mode.</p></article>
+    </div>
+    <div class="honest">
+      <h3>Honest limits</h3>
+      <ul>
+        <li>Testnet only in this build. Mainnet path: sponsored reserves, USDC with trustlines, anchor cash out, so receivers never buy XLM first.</li>
+        <li>XLM only. USDC needs a trustline on the receiver account before claiming.</li>
+        <li>The claim link is a bearer link. Until claimed, anyone with the link, including the sender, can claim once it opens. Production path is recipient bound authorization with a passkey and one time code.</li>
+        <li>Time locks cannot confirm delivery of work or goods. A creator payout opens on the agreed date, not on proof of delivery.</li>
+        <li>No OrbitSend server, database, or custody. Horizon testnet is the only backend. Testnet resets can erase old proof, so hashes are rechecked before judging.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" id="security">
+    <div class="panel-head">
+      <p class="kicker">Security and transparency</p>
+      <h2>What is public, what is private, what can hurt you.</h2>
+    </div>
+    <div class="steps">
+      <article><span>1</span><h3>Public on chain</h3><p>Amount, asset, sender and receiver addresses, release and expiry predicates, memo hash, every transaction. Anyone can verify in Track above or on stellar.expert.</p></article>
+      <article><span>2</span><h3>Private in the link</h3><p>Receiver name, sealed note, salt and claim secret live only in the URL fragment after #. Browsers do not send fragments to servers. This page loads no analytics. Never share the link publicly.</p></article>
+      <article><span>3</span><h3>Keys stay on device</h3><p>Demo wallet secret lives in session storage for the tab. At claim, a fresh key is made on the receiver device and the link key is disabled on chain. Private keys are never transmitted or logged.</p></article>
+    </div>
+    <div class="honest">
+      <h3>Fees and reserves, shown before you sign</h3>
+      <ul>
+        <li>Receiver account funding: 2 XLM, covers the 1 XLM account minimum, claim fees, and leaves a buffer.</li>
+        <li>Claimable balance entry reserve: 0.5 XLM locked from the sender until claim or reclaim, then released.</li>
+        <li>Network fee: about 0.00001 XLM per operation. The review box in Send shows your exact total debit.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" id="docs">
+    <div class="panel-head">
+      <p class="kicker">Developer docs</p>
+      <h2>Architecture judges can inspect.</h2>
+      <p>Static browser app, vendored Stellar SDK, Horizon testnet only. Core rules in core.js are pure and unit tested. The repository README maps every feature to the research questions and documents the lifecycle, memo hashing, wallet rotation, testnet run and mainnet requirements.</p>
+    </div>
+    <div class="steps">
+      <article><span>1</span><h3>Lifecycle</h3><p>CREATE, SEALED, RELEASED, CLAIMED. Or CREATE, SEALED, EXPIRED, RECLAIMED. Predicates: receiver AND(NOT(before release), before expiry), sender NOT(before expiry).</p></article>
+      <article><span>2</span><h3>Repeat the proof</h3><p>npm run demo:testnet creates an orbit, proves early reclaim is rejected, claims as receiver, prints hashes. Judge mode does the sealed version live in the browser.</p></article>
+      <article><span>3</span><h3>Mainnet path</h3><p>Sponsored reserves so receivers need no XLM, USDC trustlines, anchor cash out, recipient bound claim authorization, Freighter and passkey smart accounts.</p></article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <img src="logo.svg" alt="" width="26" height="26">
+  <p>OrbitSend for Stellar Hacks: Full Orbit. Send money today. It opens when the moment comes.</p>
+  <a href="https://developers.stellar.org/docs/build/guides/transactions/claimable-balances" target="_blank" rel="noopener">Stellar claimable balances docs</a>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/stellar-sdk.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

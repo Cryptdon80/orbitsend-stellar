@@ -1,0 +1,685 @@
+"use strict";
+const S = window.StellarSdk, C = window.OrbitCore;
+const server = new S.Horizon.Server("https://horizon-testnet.stellar.org");
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let senderKp = null, freighter = null, currentClaim = null;
+let orbit = { state: "ready", label: "" };
+let activeExpiry = null, activeRelease = 0, activeLink = "", category = "support";
+const senderAddress = () => freighter ? freighter.address : senderKp ? senderKp.publicKey() : null;
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+/* Menu */
+$("burger").addEventListener("click", () => {
+  const m = $("menu"), open = m.hidden;
+  m.hidden = !open; $("burger").setAttribute("aria-expanded", String(open));
+});
+$("menu").addEventListener("click", () => { $("menu").hidden = true; });
+
+/* Theme toggle, bare sun or moon icon, no circle */
+function syncThemeBtn() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  $("themeBtn").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+}
+$("themeBtn").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("orbitsend-theme-v2", next); } catch (e) {}
+  syncThemeBtn();
+});
+syncThemeBtn();
+
+/* Real QR code, vendored qrcode-generator (MIT). The QR carries the full
+   claim link including the fragment secret, so treat it like the link. */
+function drawQr(canvas, text) {
+  if (!canvas || !window.qrcode) return false;
+  try {
+    const qr = window.qrcode(0, "M");
+    qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), quiet = 2, total = n + quiet * 2;
+    const cell = canvas.width / total, ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#14102e";
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+      if (qr.isDark(y, x)) ctx.fillRect((x + quiet) * cell, (y + quiet) * cell, Math.ceil(cell), Math.ceil(cell));
+    return true;
+  } catch (e) { return false; }
+}
+drawQr($("qrPattern"), location.origin + location.pathname + "#send");
+
+function setDashStatus(text) { $("dashStatus").textContent = text; }
+function tickCountdown() {
+  const now = Date.now() / 1000;
+  if (activeExpiry) {
+    const expired = now >= activeExpiry, sealed = activeRelease && now < activeRelease;
+    $("dashCountdown").textContent = expired ? "Claim window closed. Sender can reclaim."
+      : sealed ? C.countdown(now, activeRelease).replace("left to claim", "until it opens") + " · " + C.countdown(now, activeExpiry) + "."
+      : C.countdown(now, activeExpiry) + " before expiry.";
+    if ($("linkCountdown")) $("linkCountdown").textContent = expired ? "Expired" : sealed ? "Sealed" : C.countdown(now, activeExpiry);
+    setDashStatus(expired ? "Expired" : sealed ? "Sealed" : "In orbit");
+  }
+  if (currentClaim) {
+    const sealed = currentClaim.r && now < currentClaim.r, expired = now >= currentClaim.e;
+    $("claimCountdown").textContent = expired ? "Expired " + new Date(currentClaim.e * 1000).toLocaleString() + ". Sender can reclaim."
+      : sealed ? "Opens " + new Date(currentClaim.r * 1000).toLocaleString() + " (" + C.countdown(now, currentClaim.r).replace("left to claim", "to go") + "). Expires " + new Date(currentClaim.e * 1000).toLocaleString() + "."
+      : "Open now. " + C.countdown(now, currentClaim.e) + ", expires " + new Date(currentClaim.e * 1000).toLocaleString() + ".";
+    if (!expired && !sealed && currentClaim.s) $("claimBtn").disabled = false;
+  }
+}
+setInterval(tickCountdown, 1000);
+
+$("dashCopy").addEventListener("click", async () => {
+  if (!activeLink) { document.getElementById("send").scrollIntoView({ behavior: "smooth" }); return; }
+  try { await navigator.clipboard.writeText(activeLink); toast("Claim link copied"); }
+  catch (e) { $("dashLinkState").textContent = "Copy failed. Use the claim link panel below the send form."; }
+});
+
+C.RELEASES.forEach(r => {
+  const o = document.createElement("option"); o.value = r.id; o.textContent = r.label;
+  $("releaseId").appendChild(o);
+});
+C.WINDOWS.forEach(w => {
+  const o = document.createElement("option"); o.value = w.id; o.textContent = w.label;
+  if (w.id === "week") o.selected = true;
+  $("windowId").appendChild(o);
+});
+
+/* Purpose presets */
+C.PRESETS.forEach(p => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "preset"; b.textContent = p.label; b.dataset.id = p.id;
+  b.addEventListener("click", () => {
+    category = p.id;
+    $("releaseId").value = p.releaseId; $("windowId").value = p.windowId;
+    $("sealedNote").value = p.note; $("releaseAt").value = ""; $("expiryAt").value = "";
+    document.querySelectorAll(".preset").forEach(x => x.classList.toggle("on", x === b));
+    updateReview(); toast(p.label + " preset set");
+  });
+  $("presets").appendChild(b);
+});
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function randomSalt() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+/* Live ledger pill, real Horizon data */
+(async () => {
+  try {
+    const r = await fetch("https://horizon-testnet.stellar.org/ledgers?order=desc&limit=1");
+    const j = await r.json(), rec = j._embedded.records[0];
+    $("ledgerPill").textContent = "Live on Stellar testnet · ledger " + rec.sequence.toLocaleString();
+  } catch { $("ledgerPill").textContent = "Stellar testnet · Horizon unreachable right now"; }
+})();
+
+function setStage(tag, title, sub, state) {
+  $("stageTag").textContent = tag; $("stageTitle").textContent = title; $("stageSub").textContent = sub;
+  orbit.state = state;
+  setDashStatus(state === "orbiting" ? "In orbit" : state === "landed" ? "Landed" : state === "sealed" ? "Sealed" : "Waiting");
+}
+function ledgerAdd(kind, title, hash, extra) {
+  const list = JSON.parse(localStorage.getItem("orbitsend-ledger") || "[]");
+  list.unshift({ kind, title, hash: hash || null, extra: extra || "", at: Date.now() });
+  localStorage.setItem("orbitsend-ledger", JSON.stringify(list.slice(0, 40)));
+  renderLedger();
+}
+function renderLedger() {
+  const list = JSON.parse(localStorage.getItem("orbitsend-ledger") || "[]");
+  if (!list.length) return;
+  $("ledger").innerHTML = list.map(e =>
+    `<div class="entry"><div><strong>${esc(e.title)}</strong><span>${new Date(e.at).toLocaleString()} ${e.extra ? "· " + esc(e.extra) : ""}</span></div>` +
+    (e.hash ? `<a class="mono" target="_blank" rel="noopener" href="${C.explorerTx(e.hash)}">${e.hash.slice(0, 10)}...${e.hash.slice(-8)}</a>`
+            : `<span class="mono">rejected by network</span>`) + `</div>`
+  ).join("");
+}
+renderLedger();
+
+/* My Orbits metadata, never claim secrets */
+function loadOrbits() { try { return JSON.parse(localStorage.getItem("orbitsend-orbits") || "[]"); } catch { return []; } }
+function saveOrbit(meta) {
+  const list = loadOrbits().filter(o => o.b !== meta.b);
+  list.unshift(meta);
+  localStorage.setItem("orbitsend-orbits", JSON.stringify(list.slice(0, 60)));
+  renderOrbits();
+}
+function markOrbitFinal(balanceId, finalState) {
+  const list = loadOrbits().map(o => o.b === balanceId ? Object.assign({}, o, { finalState }) : o);
+  localStorage.setItem("orbitsend-orbits", JSON.stringify(list));
+  renderOrbits();
+}
+function renderOrbits() {
+  const now = Date.now() / 1000;
+  const all = loadOrbits();
+  const list = C.filterOrbits(all, $("orbitSearch").value, $("orbitFilter").value, now);
+  $("orbitTotal").textContent = "Total in orbit: " + C.totalInOrbit(all, now).toLocaleString() + " XLM across " + all.length + " orbit" + (all.length === 1 ? "" : "s") + " from this browser.";
+  if (!list.length) {
+    $("orbitList").innerHTML = `<p class="empty">${all.length ? "No orbits match that search." : "No orbits from this browser yet. Send one above or press Judge mode."}</p>`;
+    return;
+  }
+  $("orbitList").innerHTML = list.map(o => {
+    const state = o.finalState || C.orbitState(now, o.e, false, o.r || 0);
+    return `<div class="entry"><div><strong>${esc(o.a)} XLM for ${esc(o.n)}</strong>` +
+      `<span>${esc(o.category || "support")} · ${esc(C.stateLabel(state))} · opens ${o.r ? new Date(o.r * 1000).toLocaleString() : "now"} · expires ${new Date(o.e * 1000).toLocaleString()}</span>` +
+      `<span class="mono break">balance ${esc(o.b)}</span></div>` +
+      `<span class="entry-links"><a class="mono" target="_blank" rel="noopener" href="${C.explorerTx(o.createTx)}">create tx</a>` +
+      `<a class="mono" target="_blank" rel="noopener" href="${C.horizonBalance(o.b)}">verify</a></span></div>`;
+  }).join("");
+}
+$("orbitSearch").addEventListener("input", renderOrbits);
+$("orbitFilter").addEventListener("change", renderOrbits);
+$("orbitRefresh").addEventListener("click", async () => {
+  const list = loadOrbits();
+  for (const o of list) {
+    if (o.finalState) continue;
+    try {
+      const r = await fetch(C.horizonBalance(o.b));
+      if (r.status === 404) o.finalState = "landed";
+    } catch (e) {}
+  }
+  localStorage.setItem("orbitsend-orbits", JSON.stringify(list));
+  renderOrbits(); toast("Orbit states refreshed from Horizon");
+});
+renderOrbits();
+
+/* Track / verify any balance id, public */
+$("trackBtn").addEventListener("click", async () => {
+  const id = $("trackId").value.trim();
+  const out = $("trackOut");
+  if (!/^[0-9a-f]{72}$/i.test(id)) { out.innerHTML = `<p class="warn">That does not look like a claimable balance id (72 hex characters).</p>`; return; }
+  out.innerHTML = `<p class="note">Checking Horizon...</p>`;
+  try {
+    const r = await fetch(C.horizonBalance(id));
+    if (r.status === 404) { out.innerHTML = `<p class="warn">Not on the ledger. Already claimed, reclaimed, or testnet was reset.</p>`; return; }
+    const j = await r.json();
+    out.innerHTML =
+      `<p><strong>${esc(j.amount)} ${esc(j.asset === "native" ? "XLM" : j.asset)}</strong> · sponsor <span class="mono">${esc(C.shortKey(j.sponsor || ""))}</span></p>` +
+      `<p class="note">Claimants and predicates, exactly as the network enforces them:</p>` +
+      `<pre class="mono break">${esc(JSON.stringify(j.claimants, null, 2))}</pre>` +
+      `<p><a target="_blank" rel="noopener" href="${C.horizonBalance(id)}">Raw Horizon record</a></p>`;
+  } catch (e) { out.innerHTML = `<p class="warn">Could not reach Horizon. Nothing verified, try again.</p>`; }
+});
+
+async function fund(key) {
+  const r = await fetch("https://friendbot.stellar.org/?addr=" + encodeURIComponent(key));
+  if (!r.ok && r.status !== 400) throw new Error("Friendbot funding failed (" + r.status + "). Try again in a minute.");
+}
+async function balanceOf(key) {
+  const acct = await server.loadAccount(key);
+  const native = acct.balances.find(b => b.asset_type === "native");
+  return native ? Number(native.balance) : 0;
+}
+async function refreshWallet() {
+  const addr = senderAddress(); if (!addr) return;
+  $("walletBalance").textContent = (await balanceOf(addr)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+function showWallet(addr, chip) {
+  $("walletKey").innerHTML = `<a target="_blank" rel="noopener" href="${C.explorerAccount(addr)}">${addr}</a>`;
+  $("walletChip").textContent = chip;
+  $("refreshWallet").disabled = false; $("sendBtn").disabled = false;
+  refreshWallet().catch(() => {});
+}
+async function signAndSubmit(tx) {
+  if (freighter) {
+    const signed = await freighter.api.signTransaction(tx.toXDR(), { networkPassphrase: S.Networks.TESTNET });
+    const xdr = signed && (signed.signedTxXdr || signed.signedTransaction || signed);
+    tx = S.TransactionBuilder.fromXDR(xdr, S.Networks.TESTNET);
+  } else {
+    tx.sign(senderKp);
+  }
+  return server.submitTransaction(tx);
+}
+
+$("makeWallet").addEventListener("click", async () => {
+  const btn = $("makeWallet"); btn.disabled = true; btn.textContent = "Creating and funding...";
+  try {
+    freighter = null;
+    senderKp = S.Keypair.random();
+    sessionStorage.setItem("orbitsend-sender", senderKp.secret());
+    await fund(senderKp.publicKey());
+    showWallet(senderKp.publicKey(), "Funded on testnet");
+    setStage("WALLET CONNECTED", "Demo wallet funded", "Now name a receiver and put money in orbit.", "ready");
+    btn.textContent = "Connect a fresh wallet";
+    toast("Demo wallet funded on testnet");
+  } catch (e) {
+    $("walletNote").textContent = "Could not fund the wallet: " + e.message;
+  } finally { btn.disabled = false; }
+});
+$("freighterBtn").addEventListener("click", async () => {
+  const api = window.freighterApi || window.freighter;
+  if (!api || typeof api.signTransaction !== "function") {
+    $("walletNote").textContent = "Freighter extension not detected in this browser. Install Freighter, switch it to Testnet, then connect. Or use the demo wallet, judges need nothing installed.";
+    return;
+  }
+  try {
+    let address = null;
+    if (api.requestAccess) { const r = await api.requestAccess(); address = r && (r.address || r.publicKey); }
+    if (!address && api.getAddress) { const r = await api.getAddress(); address = r && (r.address || r.publicKey); }
+    if (!address && api.getPublicKey) address = await api.getPublicKey();
+    if (!address) throw new Error("Freighter did not return an address.");
+    freighter = { api, address };
+    showWallet(address, "Freighter, testnet");
+    $("walletNote").textContent = "Freighter connected. Make sure it is set to Testnet before sending. You approve every transaction in Freighter.";
+    toast("Freighter connected");
+  } catch (e) { $("walletNote").textContent = "Freighter connect failed: " + e.message; }
+});
+$("refreshWallet").addEventListener("click", () => refreshWallet().catch(e => { $("walletNote").textContent = e.message; }));
+
+const saved = sessionStorage.getItem("orbitsend-sender");
+if (saved) {
+  try {
+    senderKp = S.Keypair.fromSecret(saved);
+    showWallet(senderKp.publicKey(), "Restored this session");
+  } catch { sessionStorage.removeItem("orbitsend-sender"); }
+}
+
+/* Review box: full cost and rules before signing */
+function formValues() {
+  const relAt = $("releaseAt").value ? Math.floor(new Date($("releaseAt").value).getTime() / 1000) : null;
+  const expAt = $("expiryAt").value ? Math.floor(new Date($("expiryAt").value).getTime() / 1000) : null;
+  return {
+    name: $("recvName").value, amount: $("amount").value,
+    windowId: $("windowId").value, releaseId: $("releaseId").value,
+    note: $("sealedNote").value, receiverMode: $("receiverMode").value,
+    receiverAddress: $("receiverAddress").value,
+    releaseAt: relAt, expiryAt: expAt, category
+  };
+}
+function updateReview() {
+  $("addressWrap").hidden = $("receiverMode").value !== "address";
+  const v = C.validateSend(Object.assign(formValues(), { name: $("recvName").value.trim().length >= 2 ? $("recvName").value : "Receiver" }));
+  const box = $("reviewBox");
+  if (!v.ok) { box.innerHTML = `<p class="warn">${esc(v.error)}</p>`; return; }
+  const cost = C.costBreakdown(v.amountNumber, v.receiverMode);
+  const plan = C.predicatePlan(v.releaseAt, v.expiryAt);
+  box.innerHTML =
+    `<p class="review-title">Review before you sign</p>` +
+    `<div class="review-row"><span>Receiver gets</span><strong>${cost.receiverGets.toLocaleString()} XLM</strong></div>` +
+    (cost.receiverFunding ? `<div class="review-row"><span>Includes new account funding</span><span>${cost.receiverFunding} XLM</span></div>` : "") +
+    `<div class="review-row"><span>Entry reserve locked, released later</span><span>${cost.entryReserveLocked} XLM</span></div>` +
+    `<div class="review-row"><span>Estimated network fees</span><span>${cost.estimatedFees.toFixed(5)} XLM</span></div>` +
+    `<div class="review-row total"><span>Total debit from your wallet</span><strong>${cost.totalDebit.toLocaleString(undefined, { maximumFractionDigits: 5 })} XLM</strong></div>` +
+    `<p class="note">Opens ${v.releaseAt ? new Date(v.releaseAt * 1000).toLocaleString() : "now"} · expires ${new Date(v.expiryAt * 1000).toLocaleString()} · receiver predicate ${esc(plan.receiver)} · sender reclaim ${esc(plan.sender)}.</p>`;
+}
+["recvName", "amount", "windowId", "releaseId", "releaseAt", "expiryAt", "sealedNote", "receiverMode", "receiverAddress"]
+  .forEach(id => { $(id).addEventListener("input", updateReview); $(id).addEventListener("change", updateReview); });
+updateReview();
+
+/* Shared create flow, form and judge mode */
+async function createOrbit(v) {
+  const from = senderAddress();
+  if (!from) throw new Error("Connect a wallet first.");
+  const receiver = v.receiverMode === "address" ? null : S.Keypair.random();
+  const receiverKey = receiver ? receiver.publicKey() : v.receiverAddress;
+  const salt = v.note ? randomSalt() : "";
+  const hash = v.note ? await sha256Hex(C.commitmentInput(v.note, salt, receiverKey)) : null;
+  const receiverPredicate = v.releaseAt
+    ? S.Claimant.predicateAnd(S.Claimant.predicateNot(S.Claimant.predicateBeforeAbsoluteTime(String(v.releaseAt))), S.Claimant.predicateBeforeAbsoluteTime(String(v.expiryAt)))
+    : S.Claimant.predicateBeforeAbsoluteTime(String(v.expiryAt));
+  const acct = await server.loadAccount(from);
+  let builder = new S.TransactionBuilder(acct, { fee: S.BASE_FEE, networkPassphrase: S.Networks.TESTNET });
+  if (receiver) builder.addOperation(S.Operation.createAccount({ destination: receiverKey, startingBalance: String(C.RECEIVER_FUNDING) }));
+  builder.addOperation(S.Operation.createClaimableBalance({
+    asset: S.Asset.native(), amount: v.amount,
+    claimants: [
+      new S.Claimant(receiverKey, receiverPredicate),
+      new S.Claimant(from, S.Claimant.predicateNot(S.Claimant.predicateBeforeAbsoluteTime(String(v.expiryAt))))
+    ]
+  })).setTimeout(120);
+  if (hash) builder.addMemo(S.Memo.hash(hash));
+  const res = await signAndSubmit(builder.build());
+  let balanceId = null;
+  for (let i = 0; i < 10 && !balanceId; i++) {
+    const page = await server.claimableBalances().claimant(receiverKey).limit(10).call();
+    const hit = page.records.find(r => r.sponsor === from && Number(r.amount) === v.amountNumber);
+    if (hit) balanceId = hit.id;
+    else await new Promise(r => setTimeout(r, 1500));
+  }
+  if (!balanceId) throw new Error("Transaction landed but balance id not indexed yet. Check the explorer link in Proof.");
+  const payload = { b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, note: v.note, salt, hash, from, category: v.category };
+  if (receiver) payload.s = receiver.secret(); else payload.to = receiverKey;
+  const link = location.origin + location.pathname + "#claim=" + C.encodeClaim(payload);
+  saveOrbit({ b: balanceId, n: v.name, a: v.amount, e: v.expiryAt, r: v.releaseAt, category: v.category, from, createTx: res.hash, at: Date.now() });
+  ledgerAdd("create", "Orbit created, " + v.amount + " XLM for " + v.name, res.hash, "balance " + balanceId.slice(0, 10) + "...");
+  return { payload, link, hash: res.hash, balanceId, receiverKey };
+}
+function showLink(result, v) {
+  $("linkCard").hidden = false;
+  $("linkName").textContent = v.name;
+  $("claimLink").textContent = result.link;
+  $("openLink").href = "#claim=" + C.encodeClaim(result.payload);
+  $("createTxLink").href = C.explorerTx(result.hash);
+  $("whatsLink").href = "https://wa.me/?text=" + encodeURIComponent("I sent you " + v.amount + " XLM on OrbitSend. " + (v.releaseAt ? "It opens " + new Date(v.releaseAt * 1000).toLocaleString() + ". " : "") + "Claim it here, keep this link private: " + result.link);
+  activeExpiry = v.expiryAt; activeRelease = v.releaseAt; activeLink = result.link;
+  drawQr($("qrPattern"), result.link);
+  drawQr($("qrPatternLarge"), result.link);
+  $("qrLabel").textContent = "Real scannable QR code. It carries the claim secret, share privately.";
+  $("dashLinkState").textContent = "Claim link ready for " + v.name + ". Copy it and send it privately.";
+  tickCountdown();
+}
+
+$("sendForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const v = C.validateSend(formValues());
+  if (!v.ok) { $("sendStatus").textContent = v.error; return; }
+  if (!senderAddress()) { $("sendStatus").textContent = "Connect a wallet first."; return; }
+  if (!$("ackRisk").checked) { $("sendStatus").textContent = "Tick the claim link warning first, so the risk is clear before money moves."; return; }
+  const btn = $("sendBtn"); btn.disabled = true;
+  $("sendStatus").textContent = "Building the orbit transaction...";
+  try {
+    const result = await createOrbit(v);
+    showLink(result, v);
+    $("sendStatus").textContent = (v.releaseAt ? "Sealed in orbit until " + new Date(v.releaseAt * 1000).toLocaleString() + ": " : "In orbit: ") + v.amount + " XLM for " + v.name + ".";
+    setStage(v.releaseAt ? "SEALED" : "IN ORBIT", v.amount + " XLM for " + v.name, C.countdown(Date.now() / 1000, v.expiryAt) + ". Then it returns to you.", v.releaseAt ? "sealed" : "orbiting");
+    toast("Orbit created on testnet");
+    refreshWallet().catch(() => {});
+    $("linkCard").scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (e) {
+    $("sendStatus").textContent = "Orbit failed: " + friendly(e);
+  } finally { btn.disabled = false; }
+});
+
+$("copyLink").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("claimLink").textContent); toast("Claim link copied"); }
+  catch { toast("Select and copy the link above"); }
+});
+
+function resultCodes(e) {
+  return e && e.response && e.response.data && e.response.data.extras && e.response.data.extras.result_codes;
+}
+function friendly(e) {
+  const codes = resultCodes(e);
+  if (codes) return "network said " + JSON.stringify(codes) + ". Nothing was faked, check Proof before retrying.";
+  return (e && e.message) || "unknown error";
+}
+
+/* Claim side */
+async function loadClaimFromHash() {
+  const m = location.hash.match(/claim=([A-Za-z0-9_-]+)/);
+  if (!m) return;
+  const p = C.decodeClaim(m[1]);
+  if (!p) { $("claimBody").textContent = "This claim link is damaged. Ask the sender to copy it again in full."; return; }
+  currentClaim = p;
+  activeExpiry = p.e; activeRelease = p.r || 0; activeLink = location.href;
+  drawQr($("qrPattern"), location.href);
+  $("dashLinkState").textContent = "Claim link loaded for " + (p.n || "the receiver") + ".";
+  $("claimTitle").textContent = p.a + " XLM for " + (p.n || "you");
+  $("claimChip").textContent = "Checking chain...";
+  $("claimMeta").textContent = "Balance " + p.b + " · expires " + new Date(p.e * 1000).toLocaleString();
+  $("newKeyBox").hidden = true;
+  tickCountdown();
+  try {
+    const r = await fetch(C.horizonBalance(p.b));
+    if (r.status === 404) {
+      $("claimChip").textContent = "Gone";
+      $("claimBody").textContent = "This balance is no longer on the ledger. It was already claimed or reclaimed.";
+      $("claimBtn").disabled = true; $("reclaimBtn").disabled = true;
+      setStage("LANDED", "This orbit already landed", "The claimable balance no longer exists on chain.", "landed");
+      return;
+    }
+    const j = await r.json();
+    const state = C.orbitState(Date.now() / 1000, p.e, false, p.r || 0);
+    let noteProof = "";
+    if (p.note && p.hash) {
+      const receiverKey = p.s ? S.Keypair.fromSecret(p.s).publicKey() : p.to;
+      const check = await sha256Hex(C.commitmentInput(p.note, p.salt || "", receiverKey));
+      const legacy = p.salt ? null : await sha256Hex(p.note + "|" + receiverKey);
+      noteProof = (check === p.hash || legacy === p.hash)
+        ? " Note verified against the on chain hash."
+        : " Note does not match the on chain hash, treat it with care.";
+    }
+    $("claimChip").textContent = C.stateLabel(state) + (state === "sealed" ? ", opens " + new Date(p.r * 1000).toLocaleString() : "");
+    $("claimBody").textContent = "On chain now: " + j.amount + " XLM, sponsored by " + C.shortKey(j.sponsor || p.from || "") +
+      ". " + (p.note ? "Sealed note: " + p.note + "." : "No sealed note.") + noteProof +
+      " Amounts and times are public, the note stayed in this link.";
+    const canClaim = state === "orbiting" && (p.s || (p.to && senderAddress() === p.to));
+    $("claimBtn").disabled = !canClaim;
+    if (p.to && senderAddress() !== p.to) $("claimBody").textContent += " This orbit is locked to address " + C.shortKey(p.to) + ". Connect that wallet to claim.";
+    $("reclaimBtn").disabled = !(senderAddress() && p.from === senderAddress());
+    if (state === "orbiting" || state === "sealed")
+      setStage(state === "sealed" ? "SEALED" : "IN ORBIT", p.a + " XLM waiting", C.countdown(Date.now() / 1000, p.e) + ".", state);
+  } catch (e) {
+    $("claimChip").textContent = "Chain check failed";
+    $("claimBody").textContent = "Could not reach Horizon to verify this balance. Nothing claimed. Try again.";
+  }
+}
+window.addEventListener("hashchange", loadClaimFromHash);
+loadClaimFromHash();
+
+async function claimCurrent() {
+  const p = currentClaim;
+  const dest = $("claimDest").value.trim();
+  if (dest && !C.isStellarAddress(dest)) throw new Error("Destination address is not a valid Stellar public key.");
+  let receiverKp = null, signerKp = null;
+  if (p.s) { receiverKp = S.Keypair.fromSecret(p.s); signerKp = receiverKp; }
+  else if (p.to && senderKp && senderKp.publicKey() === p.to) { receiverKp = senderKp; signerKp = senderKp; }
+  else throw new Error("Connect the receiver wallet to claim this orbit.");
+  try { await server.loadAccount(receiverKp.publicKey()); }
+  catch { await fund(receiverKp.publicKey()); }
+  const before = await balanceOf(receiverKp.publicKey());
+  const acct = await server.loadAccount(receiverKp.publicKey());
+  let builder = new S.TransactionBuilder(acct, { fee: S.BASE_FEE, networkPassphrase: S.Networks.TESTNET })
+    .addOperation(S.Operation.claimClaimableBalance({ balanceId: p.b }));
+  let newKp = null;
+  if (dest && dest !== receiverKp.publicKey()) {
+    builder.addOperation(S.Operation.payment({ destination: dest, asset: S.Asset.native(), amount: String(p.a) }));
+  } else if (p.s) {
+    /* Retire the link key in the same transaction: fresh key made on this
+       device becomes the only signer, master weight goes to zero. */
+    newKp = S.Keypair.random();
+    builder.addOperation(S.Operation.setOptions({
+      signer: { ed25519PublicKey: newKp.publicKey(), weight: 1 },
+      masterWeight: 0, lowThreshold: 1, medThreshold: 1, highThreshold: 1
+    }));
+  }
+  const tx = builder.setTimeout(120).build();
+  tx.sign(signerKp);
+  const res = await server.submitTransaction(tx);
+  const after = await balanceOf(receiverKp.publicKey());
+  ledgerAdd("claim", "Claimed " + p.a + " XLM", res.hash, dest ? "sent to own address" : "link key retired");
+  markOrbitFinal(p.b, "landed");
+  return { res, before, after, receiverKp, newKp, dest };
+}
+
+$("claimBtn").addEventListener("click", async () => {
+  if (!currentClaim) return;
+  const btn = $("claimBtn"); btn.disabled = true;
+  $("claimStatus").textContent = "Claiming on Stellar testnet...";
+  try {
+    const out = await claimCurrent();
+    $("claimStatus").innerHTML = "Landed. Wallet " + C.shortKey(out.receiverKp.publicKey()) +
+      " went from " + out.before.toFixed(2) + " to " + out.after.toFixed(2) + " XLM. " +
+      `<a target="_blank" rel="noopener" href="${C.explorerTx(out.res.hash)}">View claim transaction</a>`;
+    if (out.newKp) {
+      $("newKeyBox").hidden = false;
+      $("newKeySecret").textContent = out.newKp.secret();
+    }
+    $("claimChip").textContent = "Claimed";
+    setStage("LANDED", currentClaim.a + " XLM claimed", "The orbit is complete. Proof is in the ledger below.", "landed");
+    toast("Claimed. Money landed");
+    refreshWallet().catch(() => {});
+  } catch (e) {
+    $("claimStatus").textContent = "Claim failed: " + friendly(e);
+    ledgerAdd("rejected", "Claim attempt rejected, " + currentClaim.a + " XLM", null, JSON.stringify(resultCodes(e) || e.message));
+    btn.disabled = false;
+  }
+});
+$("copyNewKey").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("newKeySecret").textContent); toast("Secret key copied. Store it safely"); }
+  catch { toast("Select and copy the secret above"); }
+});
+
+async function reclaimPayload(p) {
+  const from = senderAddress();
+  if (!from || p.from !== from) throw new Error("Connect the sender wallet to reclaim.");
+  const acct = await server.loadAccount(from);
+  const tx = new S.TransactionBuilder(acct, { fee: S.BASE_FEE, networkPassphrase: S.Networks.TESTNET })
+    .addOperation(S.Operation.claimClaimableBalance({ balanceId: p.b }))
+    .setTimeout(120).build();
+  const res = await signAndSubmit(tx);
+  ledgerAdd("reclaim", "Sender reclaimed " + p.a + " XLM", res.hash);
+  markOrbitFinal(p.b, "landed");
+  return res;
+}
+$("reclaimBtn").addEventListener("click", async () => {
+  if (!currentClaim) return;
+  const btn = $("reclaimBtn"); btn.disabled = true;
+  try {
+    const res = await reclaimPayload(currentClaim);
+    $("claimStatus").innerHTML = "Reclaimed to the sender wallet. " +
+      `<a target="_blank" rel="noopener" href="${C.explorerTx(res.hash)}">View reclaim transaction</a>`;
+    $("claimChip").textContent = "Reclaimed";
+    setStage("RETURNED", "Money back with sender", "Nobody claimed in time, so the predicate returned it.", "landed");
+    refreshWallet().catch(() => {});
+  } catch (e) {
+    $("claimStatus").textContent = "Reclaim rejected: " + friendly(e) + " Before expiry that rejection is the product working.";
+    ledgerAdd("rejected", "Early reclaim rejected, " + currentClaim.a + " XLM", null, JSON.stringify(resultCodes(e) || e.message));
+    btn.disabled = false;
+  }
+});
+
+/* Judge mode: sealed 2 minute lock, early claim and reclaim rejected by
+   the network, claim at opening, second orbit left for reclaim. */
+function judgeLog(text, hash) {
+  const li = document.createElement("li");
+  li.innerHTML = esc(text) + (hash ? ` <a target="_blank" rel="noopener" href="${C.explorerTx(hash)}">${hash.slice(0, 10)}...</a>` : "");
+  $("judgeLog").appendChild(li);
+}
+$("judgeBtn").addEventListener("click", async () => {
+  const btn = $("judgeBtn"); btn.disabled = true;
+  $("judge").hidden = false;
+  $("judgeLog").innerHTML = "";
+  $("judge").scrollIntoView({ behavior: "smooth" });
+  try {
+    if (!senderKp) {
+      judgeLog("Creating and funding a demo sender wallet...");
+      freighter = null;
+      senderKp = S.Keypair.random();
+      sessionStorage.setItem("orbitsend-sender", senderKp.secret());
+      await fund(senderKp.publicKey());
+      showWallet(senderKp.publicKey(), "Funded on testnet");
+    }
+    const now = Math.floor(Date.now() / 1000);
+    const v = C.validateSend({ name: "Judge", amount: 25, windowId: "judge", releaseId: "judge", note: "Judge mode sealed orbit", category: "support", nowSeconds: now });
+    judgeLog("Creating sealed orbit: 25 XLM, opens in 2 minutes, expires in 5...");
+    const first = await createOrbit(v);
+    showLink(first, v);
+    judgeLog("Orbit created and receiver account funded in one transaction.", first.hash);
+    setStage("SEALED", "25 XLM sealed for Judge", "Opens in 2 minutes. Early attempts must fail on chain.", "sealed");
+
+    const receiverKp = S.Keypair.fromSecret(first.payload.s);
+    try {
+      const acct = await server.loadAccount(receiverKp.publicKey());
+      const tx = new S.TransactionBuilder(acct, { fee: S.BASE_FEE, networkPassphrase: S.Networks.TESTNET })
+        .addOperation(S.Operation.claimClaimableBalance({ balanceId: first.balanceId })).setTimeout(60).build();
+      tx.sign(receiverKp);
+      await server.submitTransaction(tx);
+      judgeLog("Early claim unexpectedly succeeded. That would be a bug, check Proof.");
+    } catch (e) {
+      judgeLog("Early claim rejected by Stellar: " + JSON.stringify(resultCodes(e) || e.message));
+      ledgerAdd("rejected", "Judge early claim rejected, 25 XLM", null, JSON.stringify(resultCodes(e) || e.message));
+    }
+    try {
+      await reclaimPayload(first.payload);
+      judgeLog("Early reclaim unexpectedly succeeded. That would be a bug, check Proof.");
+    } catch (e) {
+      judgeLog("Early sender reclaim rejected by Stellar: " + JSON.stringify(resultCodes(e) || e.message));
+      ledgerAdd("rejected", "Judge early reclaim rejected, 25 XLM", null, JSON.stringify(resultCodes(e) || e.message));
+    }
+
+    const v2 = C.validateSend({ name: "Judge reclaim", amount: 5, windowId: "judge", releaseId: "now", note: "Left unclaimed on purpose", category: "support", nowSeconds: Math.floor(Date.now() / 1000) });
+    const second = await createOrbit(v2);
+    judgeLog("Second orbit created, 5 XLM, left unclaimed. Reclaim unlocks at expiry, " + new Date(v2.expiryAt * 1000).toLocaleTimeString() + ".", second.hash);
+
+    $("judgeStatus").textContent = "Waiting for the sealed orbit to open at " + new Date(v.releaseAt * 1000).toLocaleTimeString() + "...";
+    await new Promise(resolve => {
+      const iv = setInterval(() => {
+        const left = v.releaseAt - Date.now() / 1000;
+        $("judgeStatus").textContent = left > 0 ? "Sealed. Opens in " + Math.ceil(left) + "s. Early claim and reclaim already rejected above." : "Opening now...";
+        if (left <= -2) { clearInterval(iv); resolve(); }
+      }, 1000);
+    });
+    location.hash = "claim=" + C.encodeClaim(first.payload);
+    await loadClaimFromHash();
+    const out = await claimCurrent();
+    judgeLog("Claimed after opening. Link key retired, fresh device key issued below in Claim.", out.res.hash);
+    if (out.newKp) { $("newKeyBox").hidden = false; $("newKeySecret").textContent = out.newKp.secret(); }
+    $("claimChip").textContent = "Claimed";
+    setStage("LANDED", "25 XLM claimed", "Judge orbit complete. Second orbit waits for reclaim.", "landed");
+
+    const waitReclaim = Math.max(0, (v2.expiryAt - Date.now() / 1000 + 2) * 1000);
+    $("judgeStatus").textContent = "First orbit claimed. Second orbit reclaim unlocks in about " + Math.ceil(waitReclaim / 1000) + "s, this page will reclaim it automatically.";
+    await new Promise(r => setTimeout(r, waitReclaim));
+    const rec = await reclaimPayload(second.payload);
+    judgeLog("Second orbit reclaimed by sender after expiry.", rec.hash);
+    $("judgeStatus").textContent = "Judge mode complete: sealed, both early attempts rejected, claimed at opening, unclaimed orbit reclaimed. Every hash is in Proof.";
+    toast("Judge mode complete");
+    refreshWallet().catch(() => {});
+  } catch (e) {
+    $("judgeStatus").textContent = "Judge mode stopped: " + friendly(e);
+    judgeLog("Stopped: " + friendly(e));
+  } finally { btn.disabled = false; }
+});
+
+/* Typing write up under the headline. Decorative: the wrapper carries the
+   full sentence for screen readers, reduced motion gets the static line. */
+(function typing() {
+  const el = $("typingPhrase"); if (!el) return;
+  const phrases = ["Money waits in orbit.", "It opens when the moment comes.", "Nobody claims, it comes back."];
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = phrases[0]; return; }
+  let pi = 0, ci = 0, deleting = false;
+  (function tick() {
+    const word = phrases[pi];
+    el.textContent = word.slice(0, ci);
+    let wait = deleting ? 34 : 62 + Math.random() * 50;
+    if (!deleting && ci === word.length) { deleting = true; wait = 1900; }
+    else if (deleting && ci === 0) { deleting = false; pi = (pi + 1) % phrases.length; wait = 420; }
+    else ci += deleting ? -1 : 1;
+    setTimeout(tick, wait);
+  })();
+})();
+
+/* Signature orbit scene */
+(function scene() {
+  const cv = $("orbitCanvas"), ctx = cv.getContext("2d");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let t = 0;
+  const stars = Array.from({ length: 46 }, () => [Math.random(), Math.random(), Math.random() * 1.6 + .4]);
+  function draw() {
+    const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2;
+    ctx.clearRect(0, 0, W, H);
+    stars.forEach(s => { ctx.globalAlpha = .35 + .4 * Math.abs(Math.sin(t / 40 + s[0] * 9)); ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(s[0] * W, s[1] * H, s[2], 0, 7); ctx.fill(); });
+    ctx.globalAlpha = 1;
+    const rings = [[58, .42, "#8b7cff"], [84, .34, "#7dd7ff"], [104, .27, "rgba(255,255,255,.55)"]];
+    rings.forEach((r, i) => {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.42);
+      ctx.strokeStyle = r[2]; ctx.globalAlpha = .55; ctx.lineWidth = 1.6;
+      ctx.setLineDash([3, 7]); ctx.beginPath(); ctx.ellipse(0, 0, r[0], r[0] * r[1], 0, 0, 7); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      const a = t / (70 + i * 45) + i * 2.1;
+      const x = Math.cos(a) * r[0], y = Math.sin(a) * r[0] * r[1];
+      ctx.fillStyle = i === 0 ? "#7dd7ff" : "#b7adff";
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = i === 0 ? 18 : 8;
+      ctx.beginPath(); ctx.arc(x, y, i === 0 ? 7 : 3.5, 0, 7); ctx.fill();
+      if (i === 0) { ctx.shadowBlur = 0; ctx.fillStyle = "#ffffff"; ctx.font = "900 8px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("X", x, y); }
+      ctx.restore();
+    });
+    const g = ctx.createRadialGradient(cx - 10, cy - 12, 4, cx, cy, 34);
+    g.addColorStop(0, "#c9c2ff"); g.addColorStop(.45, "#6d5cff"); g.addColorStop(1, "#171233");
+    ctx.fillStyle = g; ctx.shadowColor = "#6d5cff"; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(cx, cy, 38, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.font = "900 13px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("XLM", cx, cy + 1);
+    ctx.font = "700 6.5px system-ui"; ctx.fillStyle = "rgba(255,255,255,.75)";
+    ctx.fillText(orbit.state === "orbiting" ? "IN ORBIT" : orbit.state === "sealed" ? "SEALED" : orbit.state === "landed" ? "LANDED" : "TESTNET", cx, cy + 13);
+    t++;
+    if (!reduced) requestAnimationFrame(draw);
+  }
+  draw();
+})();
