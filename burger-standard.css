@@ -1,0 +1,38 @@
+/* Burger standard 2026-12-23: 44px, far right, compact 20px lines, menu at least half page. */
+@media (max-width:900px){
+  #burger,.burger,#menuBtn,.menu-btn,.menu-button,.hamburger,.menuBtn,.cl-burger{
+    width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;
+    min-height:44px!important;max-height:44px!important;padding:0!important;margin-left:auto!important;
+    justify-self:end!important;flex:0 0 44px!important;box-sizing:border-box!important;
+    display:inline-flex!important;flex-direction:column!important;align-items:center!important;
+    justify-content:center!important;gap:5px!important;position:relative;z-index:1002;
+  }
+  #burger>span,.burger>span,#menuBtn>span,.menu-btn>span,.menu-button>span,.hamburger>span,.menuBtn>span{
+    display:block!important;width:20px!important;height:2px!important;min-height:2px!important;
+    flex:0 0 2px!important;margin:0!important;padding:0!important;border-radius:2px;
+  }
+  .cl-burger{display:block!important}
+  .cl-burger>span{position:absolute!important;left:12px!important;right:auto!important;width:20px!important;height:2px!important;margin:0!important}
+  .cl-burger>span:nth-child(1){top:15px!important}
+  .cl-burger>span:nth-child(2){top:21px!important}
+  .cl-burger>span:nth-child(3){top:27px!important}
+  .cl-burger[aria-expanded="true"]>span:nth-child(1){top:21px!important}
+  .cl-burger[aria-expanded="true"]>span:nth-child(3){top:21px!important}
+  #burger>svg,.burger>svg,#menuBtn>svg,.menu-btn>svg,.menu-button>svg,.hamburger>svg,.menuBtn>svg{
+    width:20px!important;height:20px!important;flex:0 0 20px!important;margin:0!important;
+  }
+  .bs-actions{margin-left:auto!important;display:flex!important;align-items:center!important;gap:8px}
+  header:has(.cl-burger) .burger:not(.cl-burger),
+  header:has(.cl-burger) .menu-btn:not(.cl-burger),
+  header:has(.cl-burger) .menu-button:not(.cl-burger),
+  header:has(.cl-burger) #burger,
+  header:has(.cl-burger) #menuBtn{display:none!important}
+  .bs-header-flex{display:flex!important;align-items:center!important}
+  /* Menu panel: never smaller than half the page width */
+  #menu,.menu-panel,#mobile-menu,.mobile-menu,#siteMenu,.siteMenu,.cl-panel,#mobilemenu{
+    min-width:50vw!important;box-sizing:border-box;
+  }
+  #menu.open:not(.cl-panel),.menu-panel.open,#siteMenu.open{
+    height:auto!important;min-height:220px!important;
+  }
+}
