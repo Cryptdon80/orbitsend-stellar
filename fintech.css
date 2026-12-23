@@ -1,0 +1,12 @@
+/* OrbitSend: Space and Time Web3 mechanism (see FINTECH-DESIGN-LIBRARY.md) */
+
+/* Fintech design library layer. Mechanism only, no copied layout, art, text or branding. */
+:root{--ft-a:#7c3aed;--ft-b:#22d3ee;--ft-wash:radial-gradient(60% 45% at 50% 0%,rgba(124,58,237,.35),transparent 70%);}
+body{position:relative}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:var(--ft-wash);opacity:.9}
+body>*{position:relative;z-index:1}
+h1{font-weight:850}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ft-b);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){[class*=card]{transform:none!important;transition:none!important}}
+/* Space mechanism: purple wave field, glowing orbit spheres */
+[class*=card]{box-shadow:0 0 0 1px rgba(167,139,250,.35),0 18px 50px rgba(76,29,149,.45)}

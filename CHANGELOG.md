@@ -237,3 +237,7 @@ create and claim hashes are in README.md.
 
 ## Bearer warning
 - Red and amber claim link banners on dashboard, create, share and claim. Copy and WhatsApp share locked until sender ticks confirmation. Sender knows link until claim rotation stated everywhere.
+
+## Super feature cycle, 23 Dec 2026
+
+Reclaim radar and reserve fee planner added. Plan only, sample rows, testnet labels kept. See RESEARCH-CYCLE-2026-12-23.md for rubric, competitors, honest limits and writeup notes.

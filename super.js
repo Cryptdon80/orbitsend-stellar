@@ -141,7 +141,64 @@
     };
   }
 
-  return { tranchePlan: tranchePlan, batchPlan: batchPlan, readinessCard: readinessCard };
+  
+  /* 4. Reclaim radar.
+     Claim links from other tools expire quietly. An orbit should
+     never be forgotten: this sorts every orbit by what needs a human
+     next, totals the XLM in each state, and names the sender action
+     for expired orbits. It reads sample rows only and signs nothing.
+     Reclaim still needs the sender signature after expiry, and the
+     exact claimant predicates on chain decide who may claim when. */
+  function reclaimRadar(rows, nowInput) {
+    var now = isFinite(parseDate(nowInput)) ? parseDate(nowInput) : Date.now();
+    var list = (Array.isArray(rows) ? rows : []).map(function (r, i) {
+      r = r || {};
+      var amount = num(r.amount), open = parseDate(r.opensAt), expiry = parseDate(r.expiresAt);
+      var state, action, urgency;
+      if (r.claimed) { state = "claimed"; action = "Done. The entry is deleted on chain after a claim."; urgency = 5; }
+      else if (!isFinite(amount) || amount <= 0 || !isFinite(open) || !isFinite(expiry) || expiry <= open) {
+        state = "broken-row"; action = "Fix this row before trusting it. Amount or dates do not read cleanly."; urgency = 1;
+      } else if (now < open) { state = "sealed"; action = "Wait. Send the PIN separately before it opens, never with the link."; urgency = 4; }
+      else if (now >= expiry) { state = "expired-reclaimable"; action = "Sender signs the reclaim. Until then the XLM stays in the claimable balance."; urgency = 1; }
+      else if (expiry - now <= 48 * 3600000) { state = "expiring-soon"; action = "Nudge the receiver today. Under 48 hours left to claim."; urgency = 2; }
+      else { state = "claimable-now"; action = "Receiver can claim now with the link and the separate PIN."; urgency = 3; }
+      return { index: i + 1, name: String(r.name || ("Orbit " + (i + 1))), amountXlm: isFinite(amount) ? amount : null,
+        state: state, action: action, urgency: urgency,
+        hoursLeft: isFinite(expiry) ? Math.round((expiry - now) / 360000) / 10 : null };
+    });
+    list.sort(function (a, b) { return a.urgency - b.urgency || (a.hoursLeft || 0) - (b.hoursLeft || 0); });
+    var totals = {};
+    list.forEach(function (r) { if (r.amountXlm) totals[r.state] = Math.round(((totals[r.state] || 0) + r.amountXlm) * 10000000) / 10000000; });
+    return { ok: true, now: new Date(now).toISOString(), orbits: list, totalsByState: totals,
+      needsHumanNow: list.filter(function (r) { return r.urgency <= 2; }).length,
+      note: "Sample rows, plan only. Nothing here signs, claims or reclaims. Testnet labels stay on every real orbit in this build." };
+  }
+
+  /* 5. Reserve and fee planner.
+     Splitting one payment into many orbits locks one base reserve
+     per claimable balance entry. This states the full lock and the
+     base fee floor in stroops before a sender commits, so a batch
+     of prizes never surprises the funding account. Network fees can
+     rise above the base fee when the ledger is busy. */
+  function reserveFeePlan(input) {
+    input = input || {};
+    var count = Math.floor(num(input.count)), amountEach = num(input.amountEach);
+    var claimantsPerEntry = Math.max(1, Math.min(10, Math.floor(num(input.claimantsPerEntry) || 2)));
+    if (!isFinite(count) || count < 1 || count > 500) return { ok: false, errors: ["Orbit count must be 1 to 500."] };
+    if (!isFinite(amountEach) || amountEach <= 0) return { ok: false, errors: ["Amount per orbit must be positive."] };
+    var reservePerEntry = ENTRY_RESERVE * claimantsPerEntry;
+    var ops = count * 2; /* one create plus one claim or reclaim per orbit */
+    var baseFeeStroops = ops * 100;
+    return { ok: true, count: count, amountEachXlm: amountEach,
+      totalSentXlm: Math.round(count * amountEach * STROOPS) / STROOPS,
+      reservePerEntryXlm: reservePerEntry,
+      reserveLockedXlm: Math.round(count * reservePerEntry * 10) / 10,
+      baseFeeFloorStroops: baseFeeStroops,
+      baseFeeFloorXlm: fmtStroops(baseFeeStroops),
+      note: "Plan only, testnet maths. Reserves return as each orbit is claimed or reclaimed. The fee floor uses 100 stroops per operation and can rise on a busy ledger." };
+  }
+
+  return { reclaimRadar: reclaimRadar, reserveFeePlan: reserveFeePlan, tranchePlan: tranchePlan, batchPlan: batchPlan, readinessCard: readinessCard };
 });
 
 /* Browser wiring. Guarded so Node tests can load this file. */

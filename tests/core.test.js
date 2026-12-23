@@ -479,7 +479,7 @@ t("fourth arena UI wired, menu arrows kept, no bottom duplicate nav", () => {
   const menu = html.slice(html.indexOf('id="menu"'), html.indexOf("</div>", html.indexOf('id="menu"')));
   const menuLinks = menu.match(/<a href="#[^"]+">/g) || [];
   const menuArrows = menu.match(/class="menu-arrow"/g) || [];
-  assert.equal(menuLinks.length, 12); /* plus Planner tools, super build */
+  assert.equal(menuLinks.length, 13); /* plus Planner tools and Reclaim radar, super feature cycle */
   assert.equal(menuArrows.length, menuLinks.length);
   assert.match(menu, /href="#refund-proof"><span>Refund proof<\/span>/);
   assert.match(menu, /href="#threat-model"><span>Threat model<\/span>/);
@@ -670,7 +670,7 @@ t("fifth arena UI wired, menu arrows kept, no bottom duplicate nav", () => {
   const menu = html.slice(html.indexOf('id="menu"'), html.indexOf("</div>", html.indexOf('id="menu"')));
   const menuLinks = menu.match(/<a href="#[^\"]+">/g) || [];
   const menuArrows = menu.match(/class="menu-arrow"/g) || [];
-  assert.equal(menuLinks.length, 12); /* plus Planner tools, super build */
+  assert.equal(menuLinks.length, 13); /* plus Planner tools and Reclaim radar, super feature cycle */
   assert.equal(menuArrows.length, menuLinks.length);
   assert.match(menu, /href="#fees"><span>Fees and safeguards<\/span>/);
   assert.match(menu, /href="#audit"><span>Audit readiness<\/span>/);
