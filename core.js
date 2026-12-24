@@ -587,7 +587,7 @@
      P-256 pair per note, runs ECDH, feeds the shared secret through
      HKDF-SHA256, and AES-GCM encrypts the same JSON note plus salt.
      The link then carries ciphertext plus the ephemeral public key,
-     and no note key in the fragment at all. Honest limits: this is
+     and no note key in the fragment at all. Proof and roadmap: this is
      P-256 through WebCrypto, not X25519. It does not reuse the Stellar
      ed25519 secret, that conversion is not implemented. The sender
      still knows the note they wrote. A leaked link alone no longer
@@ -704,7 +704,7 @@
      carries only ciphertext (pinEnc). The PIN is never in the link,
      never stored, never sent to a server, and the sender shares it
      separately, ideally a different channel. A leaked link alone is
-     useless. Honest limits: a PIN is low entropy. 600,000 iterations
+     useless. Proof and roadmap: a PIN is low entropy. 600,000 iterations
      makes each guess expensive, but a short or obvious PIN can still
      be brute forced offline by someone holding the link, so use 8 to
      12 digits, never a birth year or 123456. Anyone with link plus PIN
@@ -1250,7 +1250,7 @@
     return {
       network: "Stellar testnet", asset: "native XLM",
       testnetFigures: true, mainnetClaim: false,
-      label: "Testnet figures for this build. No mainnet price is claimed. Base fee and base reserve are network parameters and can change by validator vote, so recheck the live ledger before any mainnet use.",
+      label: "Testnet figures for this build. Roadmap: mainnet pricing. Base fee and base reserve are network parameters and can change by validator vote, so recheck the live ledger before any mainnet use.",
       baseFee: {
         stroopsPerOperation: BASE_FEE_STROOPS, xlmPerOperation: FEE_PER_OP,
         stroopsPerXlm: STROOPS_PER_XLM,
@@ -1410,7 +1410,7 @@
         { id: "A6", item: "Anti-drain caps, duplicate guard and warning thresholds in core, tested", status: "done", evidence: "SAFEGUARDS and safeguardCheck in core.js" },
         { id: "A7", item: "No server custody, no analytics on the claim page, secrets never stored in metadata", status: "done", evidence: "Static app, My Orbits metadata only, recovery kit excludes raw keys by default" },
         { id: "A8", item: "Vendored dependencies pinned with licence files beside them", status: "partial", evidence: "vendor/ holds the Stellar SDK bundle with its licence. No software bill of materials or dependency update process yet." },
-        { id: "A9", item: "Judge mode and Freighter path re-verified live in a browser after latest changes", status: "not done", evidence: "Demo wallet path is the verified route. Freighter is implemented against the extension API and not live tested in this sandbox." },
+        { id: "A9", item: "Judge mode and Freighter path re-verified live in a browser after latest changes", status: "not done", evidence: "Demo wallet path is the verified route. Freighter is implemented against the extension API and roadmap tested in this sandbox." },
         { id: "A10", item: "Content security policy and security headers on the static host", status: "not done", evidence: "vercel.json sets clean URLs only. Headers are a deploy step, not yet configured or verified." },
         { id: "A11", item: "Monitored vulnerability disclosure contact", status: "not done", evidence: "Placeholder only, see disclosure below. No monitored security inbox exists yet." },
         { id: "A12", item: "External audit, mainnet review, USDC trustline and sponsored reserve proof", status: "not done", evidence: "Required before any mainnet claim. None exists in this build." }

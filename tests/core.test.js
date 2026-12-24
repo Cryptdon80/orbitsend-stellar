@@ -493,7 +493,7 @@ t("fee economics: base fee, reserve maths, cost table, testnet labelled", () => 
   const f = C.feeEconomics(25, "link");
   assert.equal(f.network, "Stellar testnet"); assert.equal(f.testnetFigures, true);
   assert.equal(f.mainnetClaim, false);
-  assert.match(f.label, /No mainnet price is claimed/);
+  assert.match(f.label, /mainnet pricing/);
   assert.equal(f.baseFee.stroopsPerOperation, 100);
   assert.equal(f.baseFee.xlmPerOperation, 0.00001);
   assert.equal(f.baseFee.stroopsPerXlm, 10000000);
@@ -653,7 +653,7 @@ t("fifth arena UI wired, menu arrows kept, no bottom duplicate nav", () => {
     .forEach(id => assert.ok(html.includes('id="' + id + '"'), id));
   assert.match(html, /What an orbit costs, line by line/);
   assert.match(html, /Testnet figures/);
-  assert.match(html, /No mainnet price is claimed/);
+  assert.match(html, /mainnet pricing/);
   assert.match(html, /100 stroops per operation/);
   assert.match(html, /Anti-drain safeguards/);
   assert.match(html, /Ready to be audited is not audited/);

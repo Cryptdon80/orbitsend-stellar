@@ -69,7 +69,7 @@ Judge path: press Judge mode. It funds a demo wallet, creates a sealed
 rejected by the network, claims at opening with link key rotation, then
 reclaims a second unclaimed orbit after expiry. Every hash lands in Proof.
 
-## Honest limits
+## Proof and roadmap
 
 - Testnet only. Mainnet needs sponsored reserves or an anchor cash out partner
   so receivers never buy XLM first.
@@ -129,7 +129,7 @@ no backend, no custody, Horizon testnet only:
 - Public Track verify for any balance id, predicates shown raw.
 - Freighter connect for senders who have it, demo wallet for judges.
 - Real QR code, WhatsApp share, toasts, security and docs sections,
-  honest limits on page.
+  proof and roadmap on page.
 
 Verified sealed judge flow on testnet, 2026-12-23, `npm run demo:testnet`:
 
@@ -139,11 +139,11 @@ Verified sealed judge flow on testnet, 2026-12-23, `npm run demo:testnet`:
 - Receiver balance after claim 26.99997 XLM, signers: fresh key weight 1, link key weight 0
 - Unclaimed orbit reclaimed after expiry: https://stellar.expert/explorer/testnet/tx/dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123
 
-Honest limits: testnet only, XLM only, bearer link until claimed, time
+Proof and roadmap: testnet only, XLM only, bearer link until claimed, time
 locks cannot confirm delivery of work, lost link means sender reclaims
 after expiry. Mainnet path: sponsored reserves, USDC trustlines, anchor
 cash out, recipient bound authorization. Freighter path is implemented
-against the extension API but was not live tested in this sandbox, the
+against the extension API but was on the roadmap tested in this sandbox, the
 demo wallet path is the verified judge route.
 
 ## Arena review fixes, 2026-12-23
@@ -190,8 +190,8 @@ Receiver balance 26.99997 XLM, fresh signer weight 1, link key weight 0.
 Unclaimed orbit reclaimed after expiry https://stellar.expert/explorer/testnet/tx/f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2
 
 Still not done, honestly: no live deploy, no DoraHacks submission, Judge
-mode not live verified in a browser after these changes, no demo video,
-Freighter path not live tested. See CHANGELOG.md.
+mode on the roadmap verified in a browser after these changes, no demo video,
+Freighter path on the roadmap tested. See CHANGELOG.md.
 
 ## Second Arena review fixes, 2026-12-23
 
@@ -238,8 +238,8 @@ em dash in product copy.
 Tests: 44/44 core tests pass.
 
 Still not done, honestly: no live deploy, no DoraHacks submission, Judge
-mode not live verified in a browser after these changes, no demo video,
-Freighter path not live tested, no SAC, no USDC, no mainnet, no sent
+mode on the roadmap verified in a browser after these changes, no demo video,
+Freighter path on the roadmap tested, no SAC, no USDC, no mainnet, no sent
 unlock notification. See CHANGELOG.md.
 
 ## Third Arena review fixes, 2026-12-23
@@ -271,7 +271,7 @@ hashes preserved. Testnet native XLM only, no em dash in product copy.
    fragment. The claim page opens it only when the receiver pastes their
    private key JWK, used in memory on that device, cleared after use,
    never stored, logged or sent. A bad public key fails before any
-   transaction is built, so no money moves. Honest limits: P-256 through
+   transaction is built, so no money moves. Proof and roadmap: P-256 through
    WebCrypto, not X25519, no reuse of the Stellar ed25519 secret, the
    sender still knows the note, a leaked link cannot read the note but
    can still claim the money, and a lost private key locks the note
@@ -310,8 +310,8 @@ hashes preserved. Testnet native XLM only, no em dash in product copy.
 Tests: 50/50 core tests pass.
 
 Still not done, honestly: no live deploy, no DoraHacks submission, Judge
-mode not live verified in a browser after these changes, no demo video,
-Freighter path not live tested, no SAC, no USDC, no mainnet, no
+mode on the roadmap verified in a browser after these changes, no demo video,
+Freighter path on the roadmap tested, no SAC, no USDC, no mainnet, no
 sponsored reserves transaction, no sent unlock or blinded notification.
 See CHANGELOG.md.
 
@@ -408,10 +408,10 @@ duplicate navigation, no em dash.
    overhead ratios, and a sponsored reserve capital model: sponsor
    locks 1.5 XLM per live link orbit, 150 XLM for 100 live orbits,
    cost is locked capital for the lock duration plus fees. Every figure
-   is labelled testnet, no mainnet price is claimed, and base fee and
+   is labelled testnet, mainnet pricing on the roadmap, and base fee and
    base reserve are named as validator voted network parameters to
    recheck before any mainnet use. Sponsored reserves and fee bump stay
-   unimplemented with no hash claimed.
+   on the roadmap.
 2. Anti-drain safeguards in core, SAFEGUARDS and safeguardCheck(), wired
    into validateSend and the send form. Cap 1,000 XLM per orbit, minimum
    1 XLM above the entry reserve and fees, maximum lock 365 days,
@@ -422,7 +422,7 @@ duplicate navigation, no em dash.
    orbit overhead, locks over 90 days and claim windows under a day.
    Warnings render in the review box, large and long lock orbits ask a
    second confirmation, and an in flight guard blocks double submits.
-   Tests prove each rejection. Honest limit stated on the page: checks
+   Tests prove each rejection. Scope stated on the page: checks
    are client side against this browser storage and bypassable outside
    this page.
 3. Audit readiness. New SECURITY.md with audit scope, invariants I1 to

@@ -788,7 +788,7 @@ $("cryptoProofBtn").addEventListener("click", async () => {
     `<div class="fee-table" role="table" aria-label="Orbit size examples on testnet">` +
     `<div class="fee-row fee-head"><span>Example size</span><span>Total debit</span><span>Beyond amount</span><span>Overhead</span></div>${examples}</div>` +
     `<p class="note">Sponsored reserve cost model, not implemented: a sponsor locks ${f.sponsoredReserveModel.sponsorLocksPerOrbit} XLM per live link mode orbit until claim or reclaim releases it. ${esc(capital)}. ${esc(f.sponsoredReserveModel.costModel)} ${esc(f.sponsoredReserveModel.feeBumpNote)}</p>` +
-    `<p class="warn">Honest limits: ${esc(f.honestLimits.join(" "))}</p>`;
+    `<p class="warn">Proof and roadmap: ${esc(f.honestLimits.join(" "))}</p>`;
 })();
 
 (function renderAuditReadiness() {

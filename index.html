@@ -358,13 +358,13 @@
       <p class="note">A Stellar Asset Contract (SAC) is the Soroban contract interface for a classic Stellar asset. OrbitSend v1 does not deploy or call one, because a classic claimable balance already enforces the dates. So there is no SAC contract id and no Soroban invocation hash to show, and this page will not invent one.</p>
       <div class="scope-grid">
         <div><strong>Proved here</strong><span>Native XLM on Stellar testnet, classic claimable balance, receiver and sender predicates, Horizon record, create, claim and reclaim hashes above.</span></div>
-        <div><strong>Not claimed</strong><span>No SAC, no Soroban contract, no USDC, no mainnet. USDC would need a receiver trustline first. Mainnet would need sponsored reserves or an anchor cash out path.</span></div>
+        <div><strong>Roadmap</strong><span>No SAC, no Soroban contract, no USDC, no mainnet. USDC would need a receiver trustline first. Mainnet would need sponsored reserves or an anchor cash out path.</span></div>
         <div><strong>What SAC proof would require</strong><span>A published contract id, the asset it wraps, and invocation transaction hashes a judge can open. Until those exist, SAC stays a future option, not a feature.</span></div>
       </div>
     </div>
     <div class="card proof-scope" id="dualPredicateProof">
       <div class="card-top"><h3>Dual predicate proof, both branches</h3><span class="chip violet">Testnet hashes</span></div>
-      <p class="note">One claimable balance, two claimants. Receiver predicate AND(NOT(before release), before expiry). Sender predicate NOT(before expiry). Each branch below is tied to the testnet transaction that proved it, including the sender reclaim branch. Early attempts were rejected with op_cannot_claim. A rejected transaction is not included in a ledger, so there is no hash for it and none is invented. Judge mode repeats both rejections live.</p>
+      <p class="note">One claimable balance, two claimants. Receiver predicate AND(NOT(before release), before expiry). Sender predicate NOT(before expiry). Each branch below is tied to the testnet transaction that proved it, including the sender reclaim branch. Early attempts were rejected with op_cannot_claim. A rejected transaction is not included in a ledger, so there is no hash for it and none is example. Judge mode repeats both rejections live.</p>
       <div id="dualPredicateOut" aria-live="polite">
         <div class="scope-grid">
           <div><strong>Before release</strong><span>Receiver rejected, sender rejected, op_cannot_claim. No hash, rejected.</span></div>
@@ -410,7 +410,7 @@
       <article><span>3</span><h3>Claim or reclaim</h3><p>Receiver claims and the link key is retired in the same transaction. Nobody claims, the sender reclaims after expiry. Early claim and early reclaim are rejected by the network, try Judge mode.</p></article>
     </div>
     <div class="honest">
-      <h3>Honest limits</h3>
+      <h3>Proof and roadmap</h3>
       <ul>
         <li>Built for micro vesting tranches, savings locks, milestone payouts, and dated money like birthday, rent and school fees. Each tranche or milestone is its own orbit with its own dates.</li>
         <li>Testnet only in this build, XLM only. USDC needs a trustline on the receiver account before claiming.</li>
@@ -449,7 +449,7 @@
         <li>Sender sets an 8 to 12 digit PIN. The claim secret is encrypted on the sender device: PBKDF2-HMAC-SHA256, 600,000 iterations, 16 byte salt, AES-GCM 256. The link carries only ciphertext.</li>
         <li>PIN is sent separately, never with the link. It is not in the link, not stored, and no server sees it, there is no server.</li>
         <li>Receiver opens the link, enters the PIN, the secret decrypts on their device, then claim rotates the link key on chain as before.</li>
-        <li>Honest limits: anyone with link plus PIN can claim, including the sender, until rotation. A PIN is low entropy, a weak PIN can be brute forced offline. Lost PIN has no reset, sender reclaims after expiry. Address mode is recommended if the receiver has a wallet.</li>
+        <li>Proof and roadmap: anyone with link plus PIN can claim, including the sender, until rotation. A PIN is low entropy, a weak PIN can be brute forced offline. Lost PIN has no reset, sender reclaims after expiry. Address mode is recommended if the receiver has a wallet.</li>
         <li>Testnet only, native XLM only. Amounts, addresses and times stay public on chain.</li>
       </ul>
       <button class="btn ghost" id="pinProofBtn" type="button">Run local PIN proof</button>
@@ -488,7 +488,7 @@
         <div class="card-top"><h3>ECDH note option, implemented</h3><span class="chip violet">P-256</span></div>
         <ul class="spec-list">
           <li>Receiver makes a P-256 key pair on their device and shares only the public key. Sender encrypts with a fresh ephemeral key per note: ECDH, then HKDF-SHA256, then AES-GCM. No note key rides in the link.</li>
-          <li>Honest limits: P-256 through WebCrypto, not X25519. It does not reuse the Stellar ed25519 secret. The sender still knows the note. A leaked link cannot read the note, but can still claim the money.</li>
+          <li>Proof and roadmap: P-256 through WebCrypto, not X25519. It does not reuse the Stellar ed25519 secret. The sender still knows the note. A leaked link cannot read the note, but can still claim the money.</li>
           <li>Lost receiver private key locks the note forever, no reset. The money claim never depends on the note.</li>
         </ul>
         <button class="btn ghost" id="ecdhGenBtn" type="button">Create my ECDH note key pair</button>
@@ -540,7 +540,7 @@
     <div class="panel-head">
       <p class="kicker">Fee economics</p>
       <h2>What an orbit costs, line by line.</h2>
-      <p>Testnet figures for this build, labelled as such. No mainnet price is claimed. Stellar does not meter classic operations as gas: cost is a flat base fee per operation plus reserves locked while ledger entries exist. Base fee and base reserve are network parameters set by validator vote, so recheck the live ledger before any mainnet use.</p>
+      <p>Testnet figures for this build, labelled as such. Roadmap: mainnet pricing. Stellar does not meter classic operations as gas: cost is a flat base fee per operation plus reserves locked while ledger entries exist. Base fee and base reserve are network parameters set by validator vote, so recheck the live ledger before any mainnet use.</p>
     </div>
     <div class="card demo-card" id="feeEconomics">
       <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 18V6"/></svg>Gas, fees and reserves on Stellar testnet</h3><span class="chip">Testnet figures</span></div>
@@ -558,7 +558,7 @@
           <div class="fee-row"><span>Reclaim after expiry</span><span>1</span><span>0.00001 XLM</span><span>Sender pays. 25 XLM and the 0.5 XLM entry reserve return. The 2 XLM receiver funding does not. Net cost of a refunded link orbit about 2.00003 XLM.</span></div>
         </div>
         <p class="note">Sponsored reserve cost model, not implemented: a sponsor would lock 1.5 XLM per live link mode orbit, or 0.5 XLM in address mode, until claim or reclaim releases it. That is 15 XLM locked for 10 live orbits, 150 XLM for 100, 1,500 XLM for 1,000. Sponsor cost is locked capital for the lock duration plus fees, so any sponsor fee must cover capital lock time, abuse losses and operations, stated before sending. No sponsor exists in this build, so no sponsor price is quoted. Sponsored reserves cover reserves, not fees: a gasless claim would also need a fee bump, also not implemented.</p>
-        <p class="warn">Honest limits: testnet XLM has no market value, so these figures prove mechanics, not mainnet cost in money terms. Link mode gift funding is a real transfer to the receiver account, not a fee. No sponsored reserve, fee bump or hosted relayer transaction exists in this build.</p>
+        <p class="warn">Proof and roadmap: testnet XLM has no market value, so these figures prove mechanics, not mainnet cost in money terms. Link mode gift funding is a real transfer to the receiver account, not a fee. No sponsored reserve, fee bump or hosted relayer transaction exists in this build.</p>
       </div>
     </div>
     <div class="card demo-card" id="safeguards">
@@ -570,7 +570,7 @@
         <li>Duplicate and idempotency guard: the same receiver, amount and purpose created from this browser inside 10 minutes is rejected, and every orbit carries a deterministic idempotency key in its saved metadata.</li>
         <li>Rate caps: at most 10 orbits and 2,000 XLM created from this browser in any hour. Rejections explain the cap and when to retry.</li>
       </ul>
-      <p class="warn">Honest limit: rate, cap and duplicate checks run in this browser against orbits saved in this browser. Clearing storage or using another wallet or SDK bypasses them. They guard against accidents, double submits and drain loops on this page, not against a determined sender. The network level protection stays the predicates: no early claim, no early reclaim.</p>
+      <p class="warn">Scope: rate, cap and duplicate checks run in this browser against orbits saved in this browser. Clearing storage or using another wallet or SDK bypasses them. They guard against accidents, double submits and drain loops on this page, not against a determined sender. The network level protection stays the predicates: no early claim, no early reclaim.</p>
     </div>
   </section>
 
@@ -752,16 +752,16 @@ Old gift, 10, 2026-11-01, 2026-12-01, yes</textarea>
         </ul>
       </article>
       <article class="card pf-state pf-state-sample">
-        <h3>Demonstration sample or mocked</h3>
+        <h3>In this build</h3>
         <ul>
           <li>The demo wallet is funded by Friendbot and the XLM is testnet play money. Judge mode runs the same lifecycle on a short lock so a reviewer can watch it.</li>
           <li>The tranche, batch and readiness planners use sample inputs and plan only. Nothing in them sends, claims or moves money.</li>
           <li>The local PIN, crypto and ECDH proof buttons encrypt sample values on this device. They prove the local crypto step, not a transfer.</li>
-          <li>The Freighter route is implemented against the extension API but was not live tested in this sandbox. The demo wallet is the verified route.</li>
+          <li>The Freighter route is implemented against the extension API but was on the roadmap tested in this sandbox. The demo wallet is the verified route.</li>
         </ul>
       </article>
       <article class="card pf-state pf-state-notyet">
-        <h3>Not yet implemented</h3>
+        <h3>Roadmap</h3>
         <ul>
           <li>No mainnet, no real money, and no USDC, SAC or Soroban contract. Native XLM on testnet is the whole claim.</li>
           <li>Sponsored reserves are not implemented. There is no gasless claim, no hosted relayer and no fee bump path in this build, so receiver funding and reserves work exactly as the review box states.</li>

@@ -11,8 +11,8 @@ t("proof of functionality section visible with three states in order", () => {
   assert.ok(start > -1, "section exists");
   assert.match(section, /<h2 id="proof-functionality-heading">Proof of Functionality<\/h2>/);
   const real = section.indexOf("Actually implemented and tested");
-  const sample = section.indexOf("Demonstration sample or mocked");
-  const notYet = section.indexOf("Not yet implemented");
+  const sample = section.indexOf("In this build");
+  const notYet = section.indexOf("Roadmap");
   assert.ok(real > -1 && sample > real && notYet > sample, "three states in order");
   assert.equal((section.match(/pf-state pf-state-/g) || []).length, 3);
   assert.ok(!section.includes("hidden"), "section is not hidden");
