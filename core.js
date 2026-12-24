@@ -70,7 +70,8 @@
     { id: "birthday", label: "Birthday", releaseId: "tomorrow", windowId: "week", note: "Happy birthday. Open this on your day." },
     { id: "rent", label: "Rent", releaseId: "week", windowId: "month", note: "Rent for the new month." },
     { id: "school", label: "School fees", releaseId: "week", windowId: "month", note: "School fees for the new term." },
-    { id: "support", label: "Family support", releaseId: "now", windowId: "week", note: "With love, claim when you are ready." }
+    { id: "support", label: "Family support", releaseId: "now", windowId: "week", note: "With love, claim when you are ready." },
+    { id: "other", label: "Other", releaseId: "week", windowId: "month", note: "" }
   ];
   function isStellarAddress(v) {
     return typeof v === "string" && /^G[A-Z2-7]{55}$/.test(v.trim());
@@ -125,10 +126,16 @@
     var note = String(input.note || "").trim();
     if (note.length > 80) return { ok: false, error: "Sealed note is too long, 80 letters max." };
     var category = String(input.category || "support");
+    var customPurpose = String(input.customPurpose || "").trim();
+    if (category === "other") {
+      if (customPurpose.length < 3) return { ok: false, error: "Type what this money is for, at least 3 letters." };
+      if (customPurpose.length > 60) return { ok: false, error: "Custom purpose is too long, 60 letters max." };
+      if (!note) note = customPurpose;
+    }
     var candidate = {
       senderAddress: String(input.senderAddress || ""), name: name, amountNumber: amount,
       receiverMode: mode, receiverAddress: mode === "address" ? address : "",
-      releaseAt: release, expiryAt: expiry, category: category
+      releaseAt: release, expiryAt: expiry, category: category, customPurpose: customPurpose
     };
     var guard = safeguardCheck(candidate, input.recentOrbits || [], now);
     if (!guard.ok) return { ok: false, code: guard.code, error: guard.error, warnings: guard.warnings };
@@ -141,7 +148,7 @@
       claimProtection: claimProtection, claimPin: claimPin,
       noteMode: input.noteMode === "ecdh" ? "ecdh" : "link",
       receiverEcdhKey: String(input.receiverEcdhKey || "").trim(),
-      category: category,
+      category: category, customPurpose: customPurpose,
       warnings: guard.warnings,
       idempotencyKey: guard.idempotencyKey,
       safeguards: { limits: SAFEGUARDS, recentCountLastHour: guard.recentCountLastHour, recentAmountLastHour: guard.recentAmountLastHour }

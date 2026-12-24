@@ -138,7 +138,11 @@
         </div>
         <p class="note" id="walletNote">Friendbot gives testnet XLM free. This is play money for judging the flow.</p>
         <div class="presets" id="presets" aria-label="Purpose presets"></div>
-        <p class="note">Presets set the dates and note. Micro vesting and milestone payouts open on the agreed date. A savings lock can point at your own address. The lock enforces dates only, it cannot verify work delivery.</p>
+        <label id="otherPurposeWrap" hidden>What is this money for?
+          <input id="otherPurpose" autocomplete="off" maxlength="60" placeholder="e.g. Shop rent deposit">
+        </label>
+        <p class="note" id="otherPurposeNote" hidden>Your custom purpose is saved as the preset purpose and private note. You can still edit the private note below.</p>
+        <p class="note">Presets set the dates and note. Choose Other to type your own purpose. Micro vesting and milestone payouts open on the agreed date. A savings lock can point at your own address. The lock enforces dates only, it cannot verify work delivery.</p>
       </div>
       <form class="card" id="sendForm">
         <div class="card-top"><h3>New orbit</h3><span class="chip violet">Claimable balance</span></div>
@@ -800,5 +804,6 @@ Old gift, 10, 2026-11-01, 2026-12-01, yes</textarea>
 var b=document.getElementById("cycle-radar-run");if(b)b.addEventListener("click",function(){var rows=v("cycle-radar-rows").split(/\n/).filter(Boolean).map(function(l){var p=l.split(",").map(function(x){return x.trim();});return{name:p[0],amount:Number(p[1]),opensAt:p[2],expiresAt:p[3],claimed:/^(yes|y|true)$/i.test(p[4]||"")};});var r=window.OrbitSuper.reclaimRadar(rows,"2026-12-23T12:00:00Z");document.getElementById("cycle-radar-out").textContent=r.orbits.map(function(o){return o.name+": "+o.state+" ("+o.amountXlm+" XLM). "+o.action;}).join("\n")+"\nNeeds a human now: "+r.needsHumanNow+"\n"+r.note;});
 var c=document.getElementById("cycle-fee-run");if(c)c.addEventListener("click",function(){var r=window.OrbitSuper.reserveFeePlan({count:v("cycle-fee-count"),amountEach:v("cycle-fee-amount"),claimantsPerEntry:v("cycle-fee-claimants")});document.getElementById("cycle-fee-out").textContent=r.ok?("Total sent: "+r.totalSentXlm+" XLM\nReserve locked: "+r.reserveLockedXlm+" XLM ("+r.reservePerEntryXlm+" per orbit)\nBase fee floor: "+r.baseFeeFloorStroops+" stroops ("+r.baseFeeFloorXlm+" XLM)\n"+r.note):r.errors.join("\n");});})();
 </script>
+<script src="menu-close-fix.js?v=menuclose1" defer></script>
 </body>
 </html>

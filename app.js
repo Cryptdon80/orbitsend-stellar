@@ -135,7 +135,7 @@ C.PRESETS.forEach(p => {
   b.addEventListener("click", () => {
     category = p.id;
     $("releaseId").value = p.releaseId; $("windowId").value = p.windowId;
-    $("sealedNote").value = p.note; $("releaseAt").value = ""; $("expiryAt").value = "";
+    $("sealedNote").value = p.id === "other" ? ($("otherPurpose").value.trim() || "") : p.note; $("otherPurposeWrap").hidden = p.id !== "other"; $("otherPurposeNote").hidden = p.id !== "other"; if (p.id === "other") setTimeout(() => $("otherPurpose").focus(), 50); $("releaseAt").value = ""; $("expiryAt").value = "";
     document.querySelectorAll(".preset").forEach(x => x.classList.toggle("on", x === b));
     updateReview(); toast(p.label + " preset set");
   });
@@ -338,11 +338,11 @@ function formValues() {
   return {
     name: $("recvName").value, amount: $("amount").value,
     windowId: $("windowId").value, releaseId: $("releaseId").value,
-    note: $("sealedNote").value, receiverMode: $("receiverMode").value,
+    note: category === "other" ? ($("otherPurpose").value.trim() || $("sealedNote").value) : $("sealedNote").value, receiverMode: $("receiverMode").value,
     receiverAddress: $("receiverAddress").value,
     noteMode: $("noteMode").value, receiverEcdhKey: $("receiverEcdhKey").value.trim(),
     claimProtection: $("claimProtection").value, claimPin: $("claimPin").value, claimPinConfirm: $("claimPinConfirm").value,
-    releaseAt: relAt, expiryAt: expAt, category,
+    releaseAt: relAt, expiryAt: expAt, category, customPurpose: $("otherPurpose").value,
     recentOrbits: loadOrbits(), senderAddress: senderAddress() || ""
   };
 }
@@ -364,7 +364,7 @@ function updateReview() {
   const cost = C.costBreakdown(v.amountNumber, v.receiverMode);
   const plan = C.predicatePlan(v.releaseAt, v.expiryAt);
   box.innerHTML =
-    `<p class="review-title">Review before you sign</p>` +
+    `<p class="review-title">Review before you sign</p>` + `<div class="review-row"><span>Purpose</span><strong>${esc(v.category === "other" ? v.customPurpose : v.category)}</strong></div>` +
     `<div class="review-row"><span>Scheduled amount in orbit</span><strong>${cost.amount.toLocaleString()} XLM</strong></div>` +
     (cost.receiverFunding ? `<div class="review-row"><span>New receiver account funding (1 XLM account minimum stays locked, 1 XLM buffer)</span><span>${cost.receiverFunding} XLM</span></div>` : `<div class="review-row"><span>Account funding</span><span>none, receiver has an account</span></div>`) +
     `<div class="review-row"><span>Entry reserve locked from you, released back on claim or reclaim</span><span>${cost.entryReserveLocked} XLM</span></div>` +
@@ -379,7 +379,7 @@ function updateReview() {
     `<p class="note">Claim protection: ${esc(C.claimProtectionInfo(v.claimProtection).headline)}${pinNotSetYet ? " Set your PIN above before creating." : ""}</p>` +
     (v.note ? `<p class="note">Private note: ${$("noteMode").value === "ecdh" ? "ECDH P-256 to the receiver public key, no note key in the link. A leaked link cannot read the note, but can still claim the money." : "AES-GCM link key in the fragment. Anyone with the full link can read the note and claim the money."}</p>` : "");
 }
-["recvName", "amount", "windowId", "releaseId", "releaseAt", "expiryAt", "sealedNote", "receiverMode", "receiverAddress", "noteMode", "receiverEcdhKey", "claimProtection", "claimPin", "claimPinConfirm"]
+["otherPurpose", "recvName", "amount", "windowId", "releaseId", "releaseAt", "expiryAt", "sealedNote", "receiverMode", "receiverAddress", "noteMode", "receiverEcdhKey", "claimProtection", "claimPin", "claimPinConfirm"]
   .forEach(id => { $(id).addEventListener("input", updateReview); $(id).addEventListener("change", updateReview); });
 updateReview();
 
