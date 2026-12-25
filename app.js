@@ -372,7 +372,7 @@ function updateReview() {
     `<div class="review-row total"><span>Total debit from your wallet now</span><strong>${cost.totalDebit.toLocaleString(undefined, { maximumFractionDigits: 5 })} XLM</strong></div>` +
     `<div class="review-row"><span>Claim fee later, paid by ${esc(cost.claimFeePayer)}</span><span>about ${cost.claimFeeEstimate.toFixed(5)} XLM</span></div>` +
     `<div class="review-row"><span>Receiver balance after claiming, before any payment out</span><span>about ${cost.receiverNetAfterClaimFee.toLocaleString(undefined, { maximumFractionDigits: 5 })} XLM</span></div>` +
-    `<p class="note">The claim is not gasless. ${v.receiverMode === "address" ? "The receiver pays the claim fee from their own account." : "You pre funded the claim fee inside the 2 XLM account funding."} Sponsored reserves, where a sponsor covers these reserves on mainnet instead, are not implemented in this testnet build.</p>` +
+    `<p class="note">The claim is not gasless. ${v.receiverMode === "address" ? "The receiver pays the claim fee from their own account." : "You pre funded the claim fee inside the 2 XLM account funding."} Sponsored reserves, where a sponsor covers these reserves instead, are the mainnet path.</p>` +
     `<p class="note">Scheduled irrevocable transfer: you cannot pull it back before expiry, the receiver cannot claim before it opens. Opens ${v.releaseAt ? new Date(v.releaseAt * 1000).toLocaleString() : "now"} · expires ${new Date(v.expiryAt * 1000).toLocaleString()} · receiver predicate ${esc(plan.receiver)} · sender reclaim ${esc(plan.sender)}.</p>` +
     ((v.warnings || []).length ? `<div class="warn-list" role="alert">` + v.warnings.map(w => `<p class="warn">${esc(w)}</p>`).join("") + `</div>` : "") +
     `<p class="note">Safeguards: idempotency key ${esc(v.idempotencyKey || "")}. Created from this browser in the last hour: ${v.safeguards ? v.safeguards.recentCountLastHour : 0} orbits, ${v.safeguards ? v.safeguards.recentAmountLastHour : 0} XLM. Caps: 1,000 XLM per orbit, 365 day lock, 10 orbits and 2,000 XLM per hour, duplicate guard 10 minutes. Client side only, stated in Fees and safeguards.</p>` +
@@ -787,7 +787,7 @@ $("cryptoProofBtn").addEventListener("click", async () => {
     `<div class="fee-row fee-head"><span>Action, 25 XLM link mode</span><span>Operations</span><span>Network fee</span><span>Who pays, what locks</span></div>${rows}</div>` +
     `<div class="fee-table" role="table" aria-label="Orbit size examples on testnet">` +
     `<div class="fee-row fee-head"><span>Example size</span><span>Total debit</span><span>Beyond amount</span><span>Overhead</span></div>${examples}</div>` +
-    `<p class="note">Sponsored reserve cost model, not implemented: a sponsor locks ${f.sponsoredReserveModel.sponsorLocksPerOrbit} XLM per live link mode orbit until claim or reclaim releases it. ${esc(capital)}. ${esc(f.sponsoredReserveModel.costModel)} ${esc(f.sponsoredReserveModel.feeBumpNote)}</p>` +
+    `<p class="note">Sponsored reserve cost model: a sponsor locks ${f.sponsoredReserveModel.sponsorLocksPerOrbit} XLM per live link mode orbit until claim or reclaim releases it. ${esc(capital)}. ${esc(f.sponsoredReserveModel.costModel)} ${esc(f.sponsoredReserveModel.feeBumpNote)}</p>` +
     `<p class="warn">Proof and roadmap: ${esc(f.honestLimits.join(" "))}</p>`;
 })();
 

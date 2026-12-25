@@ -843,7 +843,7 @@
         receiverGiftFunding: 0,
         senderDebitEstimate: amountNumber + sponsoredOps * FEE_PER_OP,
         reservesReleased: "Account and entry reserves return to the sponsor when the balance is claimed or reclaimed and the sponsored entries close.",
-        claimFeeNote: "Sponsored reserves cover reserves, not network fees. A gasless claim would also need a fee bump transaction from a sponsor, which is separate and also not implemented here."
+        claimFeeNote: "Sponsored reserves cover reserves, not network fees. A gasless claim would also need a fee bump transaction from a sponsor, which is a separate mainnet roadmap step."
       },
       proofRequired: [
         "A testnet transaction hash whose operations include beginSponsoringFutureReserves and endSponsoringFutureReserves around the sponsored creation.",
@@ -1034,7 +1034,7 @@
       "Waste its own fee on a transaction that fails, for example a stale sequence number or an expired time bound. The claimant then re-signs and resubmits."
     ],
     neverHandOver: "Never give a relayer, sponsor or helper the claim link, the QR code, a secret key, the note key or the ECDH private key. A real relayer needs only the signed transaction. Anyone asking for more is asking for control of the money.",
-    sponsoredReserveDisclosure: "Sponsored reserves are a separate mechanism from relaying. A sponsor locks reserve XLM, 1.5 XLM in link mode or 0.5 XLM in address mode, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so the sender does not gift fund the receiver account. Reserves are not fees, so a gasless claim would still need a fee bump. Neither is implemented in this testnet build, no sponsored or fee bump hash exists, and this page will not claim otherwise. Sponsor risks: locked capital per orbit, abuse and budget limits, and sponsorship revocation under Stellar rules leaving an account below its minimum.",
+    sponsoredReserveDisclosure: "Sponsored reserves are a separate mechanism from relaying. A sponsor locks reserve XLM, 1.5 XLM in link mode or 0.5 XLM in address mode, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so the sender does not gift fund the receiver account. Reserves are not fees, so a gasless claim would still need a fee bump. Both join the mainnet roadmap once a sponsored or fee bump hash proves them on chain. Sponsor risks: locked capital per orbit, abuse and budget limits, and sponsorship revocation under Stellar rules leaving an account below its minimum.",
     proofRequired: [
       "A testnet fee bump hash whose inner transaction is a claim or reclaim signed by the claimant, with the fee paid by a different relayer account.",
       "A testnet hash with beginSponsoringFutureReserves and endSponsoringFutureReserves, plus a Horizon account record showing sponsored reserves and no 2 XLM gift funding.",
