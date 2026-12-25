@@ -28,7 +28,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || (git commit -m "Super upgrade 25 Dec: proof and roadmap wording, menu test fixed, suite green" && git push)
+          git diff --cached --quiet || (git commit -m "Super upgrade 25 Dec: roadmap wording in core and app strings" && git push)
       - name: Trigger Pages deploy
         env:
           GH_TOKEN: ${{ github.token }}
