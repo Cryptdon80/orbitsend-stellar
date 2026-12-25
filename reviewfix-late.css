@@ -1,0 +1,8 @@
+/* Review fix late 2026-12-25: one primary CTA, QR pending state */
+.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.judge-link{background:none;border:0;color:#a5b4fc;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:8px 4px}
+.judge-link:hover{color:#c7d2fe}
+button:disabled{opacity:.45;cursor:not-allowed}
+canvas.qr-pending{opacity:.18;filter:grayscale(1) blur(1px)}
+.qr-label{color:#cbd5e1}
+@media(max-width:640px){.hero-cta .btn{flex:1 1 auto;justify-content:center}.judge-link{flex:1 1 100%;text-align:left}}

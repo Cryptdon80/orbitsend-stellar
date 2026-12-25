@@ -8,7 +8,7 @@
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="styles.css?v=original1">
 <link rel="stylesheet" href="pages.css?v=pages1225">
-<script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="stylesheet" href="reviewfix-late.css?v=late20261225"></head>
 <body>
 <header class="top">
   <a class="brand" href="#top" aria-label="OrbitSend home">
@@ -40,12 +40,12 @@
     <div class="hero-copy">
       <p class="proof-pill"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span id="ledgerPill">Connecting to Horizon testnet</span></p>
       <h1>Send now. <span class="hl">Arrive when it matters.</span></h1>
-      <p class="lede">A scheduled irrevocable transfer. Send money today, sealed until the date you choose, and Stellar enforces when it opens. Micro vesting tranches, savings locks, milestone payouts, rent and school fees on the due date. You cannot pull it back early. They cannot claim early. Nobody claims, it returns to you after expiry. No OrbitSend server holds your money.</p>
+      <p class="lede">Send today, sealed until the date you choose. Stellar enforces when it opens. They cannot claim early, you cannot pull it back, and unclaimed money returns after expiry. No OrbitSend server holds your money.</p>
       <p class="typing" aria-label="Money waits in orbit until they claim it."><span id="typingPhrase" aria-hidden="true"></span><span class="caret" aria-hidden="true"></span></p>
       <div class="hero-cta">
         <a class="btn primary" href="#send">Send money<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
-        <button class="btn ghost" id="judgeBtn" type="button">Judge mode, 2 minute lock</button>
         <a class="btn ghost" href="#claim">I received a link</a>
+        <button class="judge-link" id="judgeBtn" type="button">Judge mode, 2 minute lock</button>
       </div>
       <p class="no-signin">No sign in to look around. Connect a demo wallet or Freighter only when you are ready to send.</p>
       <ul class="checks">
@@ -83,8 +83,8 @@
           <p id="dashLinkState">Your claim link and its QR code appear here after you send.</p>
           <div class="bearer-banner amber compact" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div><strong>This link is cash</strong><ul><li>Anyone holding it can claim once it opens.</li><li>Do not post it publicly or screenshot it.</li></ul></div></div>
           <label class="ack share-ack"><input type="checkbox" id="dashShareAck"> I understand anyone with this link can claim. I will share it privately only.</label>
-          <button class="btn primary small" id="dashCopy" type="button">Copy claim link</button>
-          <p class="qr-label" id="qrLabel">Real scannable QR code once your link exists.</p>
+          <button class="btn primary small" id="dashCopy" type="button" disabled>Copy claim link</button>
+          <p class="qr-label" id="qrLabel">No claim link yet. Create an orbit first, then your Real scannable QR code appears here.</p>
         </div>
       </div>
 
@@ -365,7 +365,7 @@
     </div>
     <div class="card proof-scope" id="dualPredicateProof">
       <div class="card-top"><h3>Dual predicate proof, both branches</h3><span class="chip violet">Testnet hashes</span></div>
-      <p class="note">One claimable balance, two claimants. Receiver predicate AND(NOT(before release), before expiry). Sender predicate NOT(before expiry). Each branch below is tied to the testnet transaction that proved it, including the sender reclaim branch. Early attempts were rejected with op_cannot_claim. A rejected transaction is not included in a ledger, so there is no hash for it. Judge mode repeats both rejections live.</p>
+      <p class="note">One claimable balance, two claimants. Receiver predicate AND(NOT(before release), before expiry). Sender predicate NOT(before expiry). Each branch below is tied to the testnet transaction that proved it, including the sender reclaim branch. Early attempts were rejected with op_cannot_claim. A rejected transaction is not included in a ledger, so there is no hash for it and none is example. Judge mode repeats both rejections live.</p>
       <div id="dualPredicateOut" aria-live="polite">
         <div class="scope-grid">
           <div><strong>Before release</strong><span>Receiver rejected, sender rejected, op_cannot_claim. No hash, rejected.</span></div>

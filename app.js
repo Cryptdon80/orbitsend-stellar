@@ -111,6 +111,8 @@ $("shareAck").addEventListener("change", syncShareGate);
 $("whatsLink").addEventListener("click", ev => {
   if (!C.canShareClaimLink($("shareAck").checked)) { ev.preventDefault(); toast("Tick the cash warning first. Anyone with the link can claim."); $("shareAck").focus(); }
 });
+function syncDashCopy(){ const b=$("dashCopy"); if(b) b.disabled = !(typeof activeLink!=="undefined" && activeLink); const c=document.querySelector(".qr-card canvas, canvas#dashQr, #qrCanvas"); if(c) c.classList.toggle("qr-pending", !(typeof activeLink!=="undefined" && activeLink)); }
+setInterval(syncDashCopy, 800); syncDashCopy();
 $("dashCopy").addEventListener("click", async () => {
   if (!activeLink) { document.getElementById("send").scrollIntoView({ behavior: "smooth" }); return; }
   if (!C.canShareClaimLink($("dashShareAck").checked)) { toast("Tick the cash warning first. Anyone with the link can claim."); $("dashShareAck").focus(); return; }
