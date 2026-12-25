@@ -1,0 +1,22 @@
+name: Revert nav15 to previous
+on:
+  push:
+    paths: [".github/workflows/revert-nav.yml"]
+permissions:
+  contents: write
+jobs:
+  revert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore previous normal nav
+        run: |
+          git checkout 8125d2d -- .
+          rm -f nav15.css nav15.js orbitsend-nav15-sidebar.zip .github/workflows/deploy-nav15.yml .github/workflows/revert-nav.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Revert OrbitSend nav to previous normal" || echo "No changes"
+          git push
