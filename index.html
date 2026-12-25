@@ -365,7 +365,7 @@
     </div>
     <div class="card proof-scope" id="dualPredicateProof">
       <div class="card-top"><h3>Dual predicate proof, both branches</h3><span class="chip violet">Testnet hashes</span></div>
-      <p class="note">One claimable balance, two claimants. Receiver predicate AND(NOT(before release), before expiry). Sender predicate NOT(before expiry). Each branch below is tied to the testnet transaction that proved it, including the sender reclaim branch. Early attempts were rejected with op_cannot_claim. A rejected transaction is not included in a ledger, so there is no hash for it and none is example. Judge mode repeats both rejections live.</p>
+      <p class="note">One claimable balance, two claimants. Receiver predicate AND(NOT(before release), before expiry). Sender predicate NOT(before expiry). Each branch below is tied to the testnet transaction that proved it, including the sender reclaim branch. Early attempts were rejected with op_cannot_claim. A rejected transaction is not included in a ledger, so there is no hash for it. Judge mode repeats both rejections live.</p>
       <div id="dualPredicateOut" aria-live="polite">
         <div class="scope-grid">
           <div><strong>Before release</strong><span>Receiver rejected, sender rejected, op_cannot_claim. No hash, rejected.</span></div>
