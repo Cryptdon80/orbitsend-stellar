@@ -1,0 +1,152 @@
+/* Nav15 2026-12-25: one distinct nav per build, fintech layout preserved. Mechanism only. */
+html{scroll-padding-top:120px}
+body{padding-top:84px!important}
+header.topbar,header.top,header.nav,body>header{position:fixed!important;top:0;left:0;right:0;z-index:999!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px;padding:12px 16px!important;box-sizing:border-box;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;pointer-events:none}
+header .nav{width:100%;display:flex!important;align-items:center;justify-content:space-between;gap:10px;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;flex-wrap:wrap}
+header>*{pointer-events:auto}
+header .brand,header .logo{display:inline-flex!important;align-items:center;gap:8px;padding:9px 14px!important;border-radius:999px!important;background:rgba(14,18,26,.88)!important;color:#fff!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 14px 34px rgba(0,0,0,.22);backdrop-filter:blur(16px);text-decoration:none!important;min-height:44px;box-sizing:border-box;flex:0 1 auto}
+header .brand *,header .logo *{color:#fff!important}
+header .brand svg,header .logo svg,header .brand img,header .logo img{width:26px!important;height:26px!important;flex:0 0 auto}
+header .menu-btn,header .burger,header .hamburger,header #menuBtn{display:none!important}
+header nav.menu,header .menu-panel,header .mobile-menu,header nav:not(.n15-links){display:none!important}
+header .cta,header .nav-cta,header .btn-primary,header .header-cta{border-radius:999px!important;min-height:44px;display:inline-flex!important;align-items:center;padding:10px 16px!important;white-space:nowrap}
+.n15-links{display:flex;align-items:center;gap:2px}
+.n15-links a{display:inline-flex;align-items:center;gap:7px;color:rgba(255,255,255,.8)!important;text-decoration:none!important;font:600 13px/1.1 system-ui,sans-serif;padding:10px 12px;border-radius:999px;white-space:nowrap;transition:.2s}
+.n15-links a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.n15-links a em{display:none;font-style:normal;opacity:.55;font-size:11px}
+.n15-links a:hover,.n15-links a.active{background:rgba(255,255,255,.16);color:#fff!important}
+.n15-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(14,18,26,.88);color:#fff;font:600 13px system-ui;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.22);backdrop-filter:blur(16px)}
+.n15-toggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.n15-toggle kbd{font:600 10px system-ui;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.14)}
+.n15-panel{display:none}
+.n15-panel.open{display:flex}
+body.n15-open{overflow:hidden}
+
+/* 1 floating glass pills */
+body[data-nav=floating] header{top:10px;left:12px;right:12px;max-width:1180px;margin:0 auto;padding:0!important}
+body[data-nav=floating] .n15-links{padding:6px;border-radius:999px;background:rgba(14,18,26,.82);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 34px rgba(0,0,0,.22);backdrop-filter:blur(16px);overflow-x:auto;scrollbar-width:none}
+body[data-nav=floating] .n15-links::-webkit-scrollbar{display:none}
+/* 2 split solid fintech bar */
+body[data-nav=split] header{background:rgba(14,18,26,.92)!important;backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.1)!important}
+body[data-nav=split] .brand,body[data-nav=split] .logo{background:transparent!important;border:0!important;box-shadow:none}
+body[data-nav=split] .n15-links{margin:0 auto}
+body[data-nav=split] .n15-links a{border-radius:10px}
+/* 3 fullscreen overlay */
+body[data-nav=fullscreen] .n15-panel.open{position:fixed;inset:0;z-index:998;background:rgba(10,12,18,.97);flex-direction:column;align-items:center;justify-content:center;padding:96px 16px 24px;box-sizing:border-box}
+body[data-nav=fullscreen] .n15-links{flex-direction:column;gap:6px;text-align:center}
+body[data-nav=fullscreen] .n15-links a{font-size:clamp(30px,7vw,54px);font-weight:800;letter-spacing:-.02em;padding:8px 22px;border-radius:18px}
+body[data-nav=fullscreen] .n15-links a svg{display:none}
+body[data-nav=fullscreen] .n15-links a em{display:inline}
+/* 4 mega menu */
+body[data-nav=mega] .n15-panel.open{position:fixed;top:72px;left:12px;right:12px;z-index:998;max-width:980px;margin:0 auto;background:rgba(14,18,26,.96);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px;box-shadow:0 30px 70px rgba(0,0,0,.4);backdrop-filter:blur(18px)}
+body[data-nav=mega] .n15-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%}
+body[data-nav=mega] .n15-links a{flex-direction:column;align-items:flex-start;gap:10px;padding:18px;border-radius:16px;background:rgba(255,255,255,.06);font-size:15px}
+body[data-nav=mega] .n15-links a svg{width:22px;height:22px}
+/* 5 vertical sidebar */
+body[data-nav=sidebar]{padding-top:0!important;padding-left:216px}
+body[data-nav=sidebar] header{top:0;left:0;right:auto;bottom:0;width:216px;flex-direction:column;align-items:stretch!important;justify-content:flex-start!important;background:rgba(12,16,24,.94)!important;backdrop-filter:blur(16px);border-right:1px solid rgba(255,255,255,.1)!important;padding:18px 14px!important}
+body[data-nav=sidebar] header .nav{flex-direction:column;align-items:stretch}
+body[data-nav=sidebar] .n15-links{flex-direction:column;align-items:stretch;gap:4px;margin-top:22px}
+body[data-nav=sidebar] .n15-links a{padding:12px 14px;border-radius:12px;font-size:14px}
+body[data-nav=sidebar] header .cta,body[data-nav=sidebar] header .nav-cta{margin-top:auto;justify-content:center;padding:96px 16px 24px;box-sizing:border-box}
+/* 6 bottom floating dock */
+body[data-nav=dock]{padding-bottom:104px}
+body[data-nav=dock] .n15-links{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:999;padding:8px;border-radius:24px;background:rgba(14,18,26,.9);border:1px solid rgba(255,255,255,.16);box-shadow:0 22px 50px rgba(0,0,0,.35);backdrop-filter:blur(18px);max-width:94vw;overflow-x:auto;scrollbar-width:none}
+body[data-nav=dock] .n15-links a{flex-direction:column;gap:4px;padding:9px 13px;border-radius:16px;font-size:11px}
+body[data-nav=dock] .n15-links a svg{width:20px;height:20px}
+/* 7 minimal icon rail */
+body[data-nav=rail]{padding-top:0!important;padding-left:76px}
+body[data-nav=rail] header{top:0;left:0;right:auto;bottom:0;width:76px;flex-direction:column;align-items:center!important;justify-content:flex-start!important;background:rgba(12,16,24,.94)!important;border-right:1px solid rgba(255,255,255,.1)!important;padding:16px 8px!important}
+body[data-nav=rail] header .nav{flex-direction:column;align-items:center}
+body[data-nav=rail] .brand,body[data-nav=rail] .logo{padding:9px!important;border-radius:16px!important}
+body[data-nav=rail] .brand span,body[data-nav=rail] .logo span{display:none}
+body[data-nav=rail] .n15-links{flex-direction:column;gap:6px;margin-top:24px}
+body[data-nav=rail] .n15-links a{padding:12px;border-radius:14px}
+body[data-nav=rail] .n15-links a span{display:none}
+body[data-nav=rail] .n15-links a svg{width:20px;height:20px}
+body[data-nav=rail] header .cta,body[data-nav=rail] header .nav-cta{display:none!important}
+/* 8 dual level */
+body[data-nav=dual]{padding-top:118px!important}
+body[data-nav=dual] header{flex-wrap:wrap;background:rgba(14,18,26,.93)!important;backdrop-filter:blur(14px);padding:0 16px 10px!important}
+body[data-nav=dual] .n15-util{flex:1 1 100%;display:flex;gap:18px;justify-content:flex-end;padding:7px 2px;font:600 11px system-ui;color:rgba(255,255,255,.6);border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:9px}
+body[data-nav=dual] .brand,body[data-nav=dual] .logo{background:transparent!important;border:0!important;box-shadow:none}
+body[data-nav=dual] .n15-links{margin:0 auto}
+/* 9 centered capsule */
+body[data-nav=capsule] .n15-links{position:absolute;left:50%;transform:translateX(-50%);padding:6px;border-radius:999px;background:rgba(14,18,26,.88);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 34px rgba(0,0,0,.22);backdrop-filter:blur(16px)}
+/* 10 sticky shrink */
+body[data-nav=sticky] header{background:rgba(14,18,26,.9)!important;backdrop-filter:blur(14px);transition:padding .25s}
+body[data-nav=sticky] header.n15-shrunk{padding:6px 16px!important}
+body[data-nav=sticky] header.n15-shrunk .brand,body[data-nav=sticky] header.n15-shrunk .logo{min-height:36px;padding:6px 12px!important}
+body[data-nav=sticky] .brand,body[data-nav=sticky] .logo{background:transparent!important;border:0!important;box-shadow:none}
+body[data-nav=sticky] .n15-links{margin:0 auto}
+/* 11 tab based */
+body[data-nav=tabs]{padding-top:128px!important}
+body[data-nav=tabs] header{flex-wrap:wrap;background:rgba(14,18,26,.92)!important;backdrop-filter:blur(14px);padding-bottom:0!important}
+body[data-nav=tabs] .brand,body[data-nav=tabs] .logo{background:transparent!important;border:0!important;box-shadow:none}
+body[data-nav=tabs] .n15-links{order:3;flex:1 1 100%;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:8px}
+body[data-nav=tabs] .n15-links a{border-radius:12px 12px 0 0;padding:12px 16px;border-bottom:3px solid transparent}
+body[data-nav=tabs] .n15-links a.active{background:rgba(255,255,255,.12);border-bottom-color:#fff}
+/* 12 command palette */
+body[data-nav=command] .n15-panel.open{position:fixed;inset:0;z-index:998;background:rgba(6,8,12,.62);backdrop-filter:blur(6px);align-items:flex-start;justify-content:center;padding:12vh 16px 16px;box-sizing:border-box}
+body[data-nav=command] .n15-panel .n15-search{position:absolute;width:min(560px,92vw);padding:16px 18px;border-radius:16px 16px 0 0;border:1px solid rgba(255,255,255,.16);border-bottom:0;background:#141922;color:#fff;font:500 15px system-ui;outline:none;box-sizing:border-box}
+body[data-nav=command] .n15-links{flex-direction:column;align-items:stretch;width:min(560px,92vw);margin-top:53px;padding:8px;border-radius:0 0 16px 16px;background:#141922;border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 70px rgba(0,0,0,.45);box-sizing:border-box}
+body[data-nav=command] .n15-links a{padding:13px 14px;border-radius:10px;font-size:14px}
+body[data-nav=command] .n15-links a em{display:inline;margin-left:auto}
+/* 13 vertical mega */
+body[data-nav=vmega] .n15-panel.open{position:fixed;top:72px;left:12px;right:12px;z-index:998;max-width:880px;margin:0 auto;background:rgba(14,18,26,.96);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:14px;box-shadow:0 30px 70px rgba(0,0,0,.4);gap:14px}
+body[data-nav=vmega] .n15-side{flex:0 0 170px;display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:16px;background:rgba(255,255,255,.07);color:#fff;font-family:system-ui}
+body[data-nav=vmega] .n15-side small{color:rgba(255,255,255,.6)}
+body[data-nav=vmega] .n15-links{flex:1;flex-direction:column;align-items:stretch;gap:2px}
+body[data-nav=vmega] .n15-links a{padding:13px 14px;border-radius:12px;font-size:14px;justify-content:flex-start}
+body[data-nav=vmega] .n15-links a em{display:inline;margin-left:auto}
+/* 14 scroll spy dots */
+body[data-nav=scrollspy] .n15-links{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:999;flex-direction:column;gap:14px;padding:14px 10px;border-radius:999px;background:rgba(14,18,26,.82);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px)}
+body[data-nav=scrollspy] .n15-links a{padding:0;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35);position:relative}
+body[data-nav=scrollspy] .n15-links a svg{display:none}
+body[data-nav=scrollspy] .n15-links a span{position:absolute;right:22px;top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:999px;background:rgba(14,18,26,.92);color:#fff;font-size:12px;opacity:0;pointer-events:none;transition:.2s}
+body[data-nav=scrollspy] .n15-links a:hover span,body[data-nav=scrollspy] .n15-links a.active span{opacity:1}
+body[data-nav=scrollspy] .n15-links a.active{background:#fff;transform:scale(1.25)}
+/* 15 asymmetric editorial */
+body[data-nav=editorial] header{align-items:flex-start!important;padding:16px 20px!important}
+body[data-nav=editorial] .brand,body[data-nav=editorial] .logo{border-radius:4px!important;font-size:17px}
+body[data-nav=editorial] .n15-links{flex-wrap:wrap;justify-content:flex-end;max-width:56vw}
+body[data-nav=editorial] .n15-links a{border-radius:4px;text-transform:uppercase;letter-spacing:.06em;font-size:12px;background:rgba(14,18,26,.85)}
+body[data-nav=editorial] .n15-links a:nth-child(2){transform:translateY(10px)}
+body[data-nav=editorial] .n15-links a:nth-child(3){transform:translateY(-4px)}
+body[data-nav=editorial] .n15-links a:nth-child(4){transform:translateY(14px)}
+body[data-nav=editorial] .n15-links a em{display:inline}
+body[data-nav=editorial] header .cta,body[data-nav=editorial] header .nav-cta{border-radius:4px!important}
+
+@media(max-width:760px){
+ body{padding-top:118px!important}html{scroll-padding-top:132px}
+ header{padding:8px!important;flex-wrap:wrap}
+ header .brand,header .logo{max-width:56vw;overflow:hidden;padding:8px 11px!important;font-size:14px!important}
+ .n15-links{order:3;flex:1 1 100%;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+ .n15-links::-webkit-scrollbar{display:none}
+ .n15-links a{padding:9px 11px;font-size:12.5px}
+ header .cta,header .nav-cta,header .btn-primary,header .header-cta{padding:9px 12px!important;font-size:13px!important}
+ body[data-nav=split] .n15-links,body[data-nav=sticky] .n15-links,body[data-nav=dual] .n15-links{margin:0}
+ body[data-nav=capsule] .n15-links{position:static;transform:none;order:3}
+ body[data-nav=sidebar],body[data-nav=rail]{padding-left:0;padding-top:118px!important}
+ body[data-nav=sidebar] header,body[data-nav=rail] header{top:0;left:0;right:0;bottom:auto;width:auto;flex-direction:row;flex-wrap:wrap;padding:8px!important;border-right:0!important;border-bottom:1px solid rgba(255,255,255,.1)!important}
+ body[data-nav=sidebar] header .nav,body[data-nav=rail] header .nav{flex-direction:row;flex-wrap:wrap}
+ body[data-nav=sidebar] .n15-links,body[data-nav=rail] .n15-links{flex-direction:row;margin-top:0;order:3;flex:1 1 100%;overflow-x:auto}
+ body[data-nav=rail] .n15-links a span{display:inline}
+ body[data-nav=rail] .brand span,body[data-nav=rail] .logo span{display:inline}
+ body[data-nav=dock]{padding-top:76px!important}
+ body[data-nav=dock] .n15-links{order:0;flex:none}
+ body[data-nav=scrollspy]{padding-top:76px!important}
+ body[data-nav=scrollspy] .n15-links{order:0;flex:none;right:8px;padding:12px 8px}
+ body[data-nav=editorial] .n15-links{max-width:none;justify-content:flex-start}
+ body[data-nav=editorial] .n15-links a{transform:none!important}
+ body[data-nav=vmega] .n15-panel.open{flex-direction:column}
+ body[data-nav=vmega] .n15-side{flex:none}
+ body[data-nav=dual]{padding-top:150px!important}
+ body[data-nav=tabs]{padding-top:128px!important}
+}
+@media(prefers-reduced-motion:reduce){.n15-links a,body[data-nav=sticky] header{transition:none}}
+
+@media(max-width:760px){body[data-nav=fullscreen] .n15-links a{font-size:30px;padding:6px 14px}
+body[data-nav=dock] .n15-links a{padding:8px 10px;font-size:10.5px}}
+
+html,body{overflow-x:clip}
