@@ -24,7 +24,7 @@
   the page clock. Say it, demo it, test the exact seconds.
 - A reminder must never carry a bearer link. Calendars sync, invites get
   forwarded, and a helpful notification can become the leak.
-- Naming what is not deployed is proof hygiene. No SAC, no USDC and no
+- Naming the proof scope is good hygiene. No SAC, no USDC and no
   mainnet, stated beside the hashes, protects the real testnet proof from
   looking inflated.
 - Crypto specs need measurable checks. Key, IV and tag sizes plus

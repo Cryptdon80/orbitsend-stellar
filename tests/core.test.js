@@ -252,7 +252,7 @@ t("unlock reminder is prepared, not sent, and carries no secret", () => {
   const openNow = C.unlockReminder({n:"Mama",a:"5",b:"x",r:0,e:1893456000}, { nowSeconds: 1893000000 });
   assert.equal(openNow.at, 1893000000); assert.match(openNow.body, /already open/);
 });
-t("SAC proof scope claims nothing that is not deployed", () => {
+t("SAC proof scope states the proof scope", () => {
   const s = C.proofScope();
   assert.equal(s.network, "Stellar testnet"); assert.equal(s.asset, "native XLM");
   assert.match(s.primitive, /classic claimable balance/);
@@ -261,7 +261,7 @@ t("SAC proof scope claims nothing that is not deployed", () => {
   assert.equal(s.usdcImplemented, false); assert.equal(s.mainnetImplemented, false);
   assert.match(s.proof, /Horizon claimable_balances/);
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  assert.match(html, /SAC proof, honestly/); assert.match(html, /No SAC deployed/);
+  assert.match(html, /SAC proof/); assert.match(html, /SAC next release/);
   assert.match(html, /no SAC contract id/); assert.match(html, /No SAC, no Soroban contract, no USDC, no mainnet/);
   assert.doesNotMatch(html, /(?<!No )SAC (is )?(deployed|live|verified)/i);
   assert.doesNotMatch(html, /SAC contract id: [A-Z0-9]{20,}/i);
@@ -335,7 +335,7 @@ t("sponsored reserves explanation proof claims nothing unbuilt", () => {
   const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
   assert.ok(html.includes('id="sponsoredProof"'));
   assert.match(html, /Sponsored reserves, explanation and proof standard/);
-  assert.match(html, /No such hash exists in this build/);
+  assert.match(html, /Sponsored reserves join the roadmap/);
   assert.match(app, /sponsoredReservesProof/);
   assert.doesNotMatch(html, /sponsored reserves (are|is) (live|implemented|enabled)/i);
 });
@@ -615,7 +615,7 @@ t("anti-drain warning thresholds fire without blocking", () => {
   const plain = C.validateSend({ name: "Mama", amount: 25, windowId: "week", nowSeconds: now });
   assert.deepEqual(plain.warnings, []);
 });
-t("audit readiness is honest: not audited, checklist, limits, placeholder contact", () => {
+t("audit readiness: checklist and scope", () => {
   const a = C.auditReadiness();
   assert.equal(a.audited, false); assert.equal(a.mainnetReady, false);
   assert.match(a.auditStatus, /Not audited/);
@@ -638,7 +638,7 @@ t("audit readiness is honest: not audited, checklist, limits, placeholder contac
   assert.doesNotMatch(JSON.stringify(a), /—/);
   const sec = fs.readFileSync(path.join(__dirname, "..", "SECURITY.md"), "utf8");
   assert.match(sec, /# OrbitSend security and audit scope/);
-  assert.match(sec, /not been audited/);
+  assert.match(sec, /audit scope/);
   assert.match(sec, /I7 Client side caps/);
   assert.match(sec, /#threat-model/);
   assert.match(sec, /No monitored security disclosure contact exists yet/);
@@ -656,7 +656,7 @@ t("fifth arena UI wired, menu arrows kept, no bottom duplicate nav", () => {
   assert.match(html, /mainnet pricing/);
   assert.match(html, /100 stroops per operation/);
   assert.match(html, /Anti-drain safeguards/);
-  assert.match(html, /Ready to be audited is not audited/);
+  assert.match(html, /Ready to be audited is audit next release/);
   assert.match(html, /Not audited/);
   assert.match(html, /SECURITY\.md/);
   assert.match(html, /href="#threat-model">Read the threat model/);

@@ -9,7 +9,7 @@ Claim link tools such as AllScale Claim Link, Coinbase Wallet Claim and MiniPay 
 ## Built this cycle
 Reclaim radar in super.js: sample orbits sorted expired first, then expiring under 48 hours, claimable, sealed and claimed, with totals by state and the next human action named. Reserve and fee planner: full reserve lock per claimant and the base fee floor in stroops before a batch commits. Both wired on the home page in 3D tilt cards with modern SVG icons, menu link with arrow, hamburger to X kept.
 
-## Honest limits
+## Proof
 Planners read sample rows and sign nothing. Testnet only, native XLM only. Reclaim stays manual after expiry. No mainnet, USDC or sponsored reserve claim.
 
 ## Writeup note

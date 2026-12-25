@@ -60,7 +60,7 @@ t("readiness card bearer warning for plain link, address mode safest", () => {
   assert.equal(S.readinessCard({ now: 1, opensAt: "x", expiresAt: "y" }).ok, false);
 });
 
-t("super tools wired in page and menu, honest labels, no em dash", () => {
+t("super tools wired in page and menu, clear labels, no em dash", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(__dirname, "..", "super.js"), "utf8");
   assert.match(html, /id="super-tools"/);

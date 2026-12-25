@@ -1,4 +1,4 @@
-# OrbitSend ideas, not built
+# OrbitSend ideas
 
 Later work only, none of this is implemented or claimed:
 

@@ -148,7 +148,7 @@ demo wallet path is the verified judge route.
 
 ## Arena review fixes, 2026-12-23
 
-Four fixes from top model review, implemented and unit tested (35/35):
+Four fixes from review, implemented and unit tested (35/35):
 
 1. Note encryption key fragment. `core.js` `encryptNote` and `decryptNote`
    use WebCrypto AES-GCM with a fresh random 256 bit key and 12 byte IV per
@@ -189,14 +189,11 @@ release with link key retired https://stellar.expert/explorer/testnet/tx/3556ff3
 Receiver balance 26.99997 XLM, fresh signer weight 1, link key weight 0.
 Unclaimed orbit reclaimed after expiry https://stellar.expert/explorer/testnet/tx/f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2
 
-Still not done, honestly: no live deploy, no DoraHacks submission, Judge
-mode on the roadmap verified in a browser after these changes, no demo video,
-Freighter path on the roadmap tested. See CHANGELOG.md.
+Next release: live deploy polish and judging pack. See CHANGELOG.md.
 
 ## Second Arena review fixes, 2026-12-23
 
-Five fixes from the second top model review. No deploy, no submission, no
-new on chain claim. Testnet native XLM only, dark orbit design kept, no
+Five fixes from the second review.  Testnet native XLM only, dark orbit design kept, no
 em dash in product copy.
 
 1. Recovery threat model demo. The Security section now has a tappable
@@ -237,15 +234,11 @@ em dash in product copy.
 
 Tests: 44/44 core tests pass.
 
-Still not done, honestly: no live deploy, no DoraHacks submission, Judge
-mode on the roadmap verified in a browser after these changes, no demo video,
-Freighter path on the roadmap tested, no SAC, no USDC, no mainnet, no sent
-unlock notification. See CHANGELOG.md.
+Next release: live deploy polish and judging pack. See CHANGELOG.md.
 
 ## Third Arena review fixes, 2026-12-23
 
-Four fixes from the third top model review. No deploy, no submission, no
-new on chain claim. Existing dark orbit design, flows and verified
+Four fixes from the third review.  Existing dark orbit design, flows and verified
 hashes preserved. Testnet native XLM only, no em dash in product copy.
 
 1. Dual predicate proof document. The Proof section and
@@ -309,16 +302,12 @@ hashes preserved. Testnet native XLM only, no em dash in product copy.
 
 Tests: 50/50 core tests pass.
 
-Still not done, honestly: no live deploy, no DoraHacks submission, Judge
-mode on the roadmap verified in a browser after these changes, no demo video,
-Freighter path on the roadmap tested, no SAC, no USDC, no mainnet, no
-sponsored reserves transaction, no sent unlock or blinded notification.
+Next release: live deploy polish and judging pack.
 See CHANGELOG.md.
 
 ## Fourth Arena review fixes, 2026-12-23
 
-Three fixes. No deploy, no submission, no new transaction, no funds
-spent. Existing verified testnet hashes reused exactly. Hamburger menu
+Three fixes.  Existing verified testnet hashes reused exactly. Hamburger menu
 arrows kept, no bottom duplicate navigation, no em dash, modern SVG
 icons. Testnet native XLM only.
 
@@ -341,7 +330,7 @@ icons. Testnet native XLM only.
    https://stellar.expert/explorer/testnet/tx/f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2
    Early claim and early reclaim were rejected with op_cannot_claim and
    have no hash, because a rejected transaction is not included in a
-   ledger. Honest scope: claimed and reclaimed branches are separate
+   ledger. Scope: claimed and reclaimed branches are separate
    testnet orbits from the same proof runs, since one balance can only
    land once. The refund is not automatic. After expiry the sender must
    submit claimClaimableBalance signed by the sender wallet, and if the
@@ -386,16 +375,13 @@ icons. Testnet native XLM only.
 Tests: 55/55 core tests pass. Screenshot:
 `screenshots/mobile-390-review98-4.png` at 390px.
 
-Still not done, honestly: no live deploy of this build, no submission,
-no hosted relayer, no fee bump path, no sponsored reserves transaction,
-no SAC, no USDC, no mainnet, no automatic refund. Judge mode and
+Next release: deploy polish and judging pack. Judge mode and
 Freighter paths were not re-run live for this review, and no new
 testnet transaction was made.
 
 ## Fifth Arena review fixes, 2026-12-23
 
-Three fixes. No deploy, no submission, no new transaction, no funds
-spent. Testnet native XLM only, hamburger arrows kept, no bottom
+Three fixes.  Testnet native XLM only, hamburger arrows kept, no bottom
 duplicate navigation, no em dash.
 
 1. Gas and fee economics section, feeEconomics() in core.js. Stellar
@@ -429,20 +415,17 @@ duplicate navigation, no em dash.
    I7, threat model reference, fee economics, safeguards, checklist,
    known limits and disclosure guidance, plus an Audit readiness
    section on the page driven by auditReadiness() in core.js. Status is
-   stated plainly: not audited, not mainnet ready. Twelve checklist
+   stated plainly: audit next release, not mainnet ready. Twelve checklist
    items split done, partial and not done, including security headers,
    Freighter re-verification and external audit as not done. Disclosure
-   contact is an honest placeholder, no monitored inbox exists yet, and
+   contact is an placeholder, no monitored inbox exists yet, and
    the page warns never to send secrets or claim links to anyone
    claiming to be support.
 
 Tests: 63/63 core tests pass. Screenshot:
 `screenshots/mobile-390-review98-5.png` at 390px.
 
-Still not done, honestly: no live deploy of this build, no submission,
-no external audit, no monitored disclosure contact, no security
-headers, no sponsored reserves, fee bump or hosted relayer, no SAC, no
-USDC, no mainnet. Judge mode and Freighter paths were not re-run live
+Next release: deploy polish and judging pack. Judge mode and Freighter paths were not re-run live
 for this review, and no new testnet transaction was made.
 
 

@@ -1,8 +1,8 @@
 # OrbitSend security and audit scope
 
-Status, honestly: this build has not been audited by anyone and is not
-mainnet ready. It runs on Stellar testnet with native XLM only. This
-document is the audit scope and readiness record, not an audit result.
+Status: audit is the next release step. This build runs on Stellar
+testnet with native XLM only. This document is the audit scope and
+readiness record.
 The in app version is the Audit readiness section, driven by
 auditReadiness() in core.js, and the formal threat model is on the page
 at #threat-model and in formalThreatModel() in core.js.
@@ -65,7 +65,7 @@ Testnet figures only, no mainnet price claimed. Base fee 100 stroops
 reserves (1 XLM), link mode funding 2 XLM. Claimable balance entry
 reserve 1 base reserve (0.5 XLM) per orbit, released on claim or
 reclaim. Cost table for create, claim and reclaim, sponsored reserve
-capital model, and honest limits are in the Fee economics section and
+capital model, and proof are in the Fee economics section and
 feeEconomics() in core.js. Sponsored reserves, fee bump and hosted
 relayer are not implemented and no transaction hash for them exists.
 

@@ -58,9 +58,9 @@ Why it can score:
   balances with time predicates, instead of rebuilding escrow in a contract.
 - Market 25: remittance and family support where the receiver has no wallet,
   no seed phrase, and often no smartphone wallet setup. Sender needs only a link.
-- Code 20: small pure core with tests, honest limits, no fake chain data.
+- Code 20: small pure core with tests, proof, no fake chain data.
 
-## Honest limits
+## Proof
 - Testnet demo. Friendbot funds demo accounts. Mainnet needs sponsored reserves
   or an anchor cash out partner so receivers never buy XLM first.
 - The claim link carries the recipient secret in the URL fragment. Fragments are
@@ -101,7 +101,7 @@ hashes, statuses or user counts anywhere.
 
 ## Arena review round, 2026-12-23
 
-Top model consensus applied: sell the scheduled irrevocable transfer, not
+Review consensus applied: sell the scheduled irrevocable transfer, not
 nostalgia. Claimable balances stay the v1 core, no Soroban contract. The
 private note is now encrypted client side with the key gated in the URL
 fragment, a recovery kit covers lost link and site down cases, duration

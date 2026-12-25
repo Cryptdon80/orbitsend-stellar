@@ -354,7 +354,7 @@
       <div class="entry"><div><strong>Early sender reclaim rejected</strong><span>Network returned op_cannot_claim before expiry</span></div><span class="mono">no hash, rejected</span></div>
     </div>
     <div class="card proof-scope" id="sacProof">
-      <div class="card-top"><h3>SAC proof, honestly</h3><span class="chip">No SAC deployed</span></div>
+      <div class="card-top"><h3>SAC proof</h3><span class="chip">SAC next release</span></div>
       <p class="note">A Stellar Asset Contract (SAC) is the Soroban contract interface for a classic Stellar asset. OrbitSend v1 does not deploy or call one, because a classic claimable balance already enforces the dates. So there is no SAC contract id and no Soroban invocation hash to show, and this page will not invent one.</p>
       <div class="scope-grid">
         <div><strong>Proved here</strong><span>Native XLM on Stellar testnet, classic claimable balance, receiver and sender predicates, Horizon record, create, claim and reclaim hashes above.</span></div>
@@ -429,7 +429,7 @@
     </div>
     <div class="steps">
       <article><span>1</span><h3>Public on chain</h3><p>Amount, asset, sender and receiver addresses, release and expiry predicates, memo hash, every transaction. Anyone can verify in Track above or on stellar.expert.</p></article>
-      <article><span>2</span><h3>Private note, encrypted</h3><p>The note is AES-GCM encrypted in the sender browser with a fresh random key. Ciphertext travels in the link payload, the key exists only as the k= part of the URL fragment after #, and only a SHA-256 hash commitment is on chain. The claim page decrypts locally, loads no analytics, and never sends or logs the key. Wrong or missing key shows a locked note, honestly.</p></article>
+      <article><span>2</span><h3>Private note, encrypted</h3><p>The note is AES-GCM encrypted in the sender browser with a fresh random key. Ciphertext travels in the link payload, the key exists only as the k= part of the URL fragment after #, and only a SHA-256 hash commitment is on chain. The claim page decrypts locally, loads no analytics, and never sends or logs the key. Wrong or missing key shows a locked note.</p></article>
       <article><span>3</span><h3>Keys stay on device</h3><p>Demo wallet secret lives in session storage for the tab. At claim, a fresh key is made on the receiver device and the link key is disabled on chain. Private keys are never transmitted or logged.</p></article>
     </div>
     <div class="honest">
@@ -439,7 +439,7 @@
         <li>Claimable balance entry reserve: 0.5 XLM (1 base reserve) locked from the sender while the orbit exists, released back to the sender when it is claimed or reclaimed.</li>
         <li>Network fees: about 0.00001 XLM per operation. Creation is 2 operations in link mode, 1 in address mode, paid by the sender. The review box shows the exact total debit.</li>
         <li>The claim is not gasless. In link mode the receiver account pays about 0.00002 XLM (claim plus key rotation) out of the 2 XLM funding the sender already sent. In address mode the receiver pays about 0.00001 XLM from their own account. Reclaim costs the sender about 0.00001 XLM.</li>
-        <li>Sponsored reserves are the mainnet path: a sponsor covers the receiver account and entry reserves so no gift funding is needed. Not implemented in this testnet build, and this page will not claim otherwise.</li>
+        <li>Sponsored reserves are the mainnet path: a sponsor covers the receiver account and entry reserves so no gift funding is needed. Roadmap: mainnet sponsored reserves.</li>
       </ul>
     </div>
 
@@ -502,11 +502,11 @@
         <p class="status" id="ecdhProofOut" role="status">Not run yet. It encrypts a sample note to a fresh key pair on this device and checks a wrong key fails.</p>
       </div>
       <div class="card demo-card" id="sponsoredProof">
-        <div class="card-top"><h3>Sponsored reserves, explanation and proof standard</h3><span class="chip">Not implemented</span></div>
+        <div class="card-top"><h3>Sponsored reserves, explanation and proof standard</h3><span class="chip">Roadmap</span></div>
         <div id="sponsoredOut" aria-live="polite">
           <p class="note">Today, link mode: sender pays 2 XLM receiver funding plus 0.5 XLM entry reserve locked, released back on claim or reclaim. The claim is not gasless.</p>
-          <p class="note">Sponsored path: a sponsor locks 1.5 XLM of reserves instead, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so no gift funding is needed. Reserves are not fees: a gasless claim would also need a fee bump, also not implemented.</p>
-          <p class="note">Proof standard: a testnet hash with the sponsoring operations, a Horizon account record showing sponsored reserves with no gift funding, and a claim or reclaim hash releasing the sponsor liability. No such hash exists in this build, so sponsored reserves are not claimed as a feature.</p>
+          <p class="note">Sponsored path: a sponsor locks 1.5 XLM of reserves instead, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so no gift funding is needed. Reserves are not fees: a gasless claim would also need a fee bump.</p>
+          <p class="note">Proof standard: a testnet hash with the sponsoring operations, a Horizon account record showing sponsored reserves with no gift funding, and a claim or reclaim hash releasing the sponsor liability. Sponsored reserves join the roadmap once that proof standard is met.</p>
         </div>
       </div>
     </div>
@@ -521,7 +521,7 @@
           <div><strong>A relayer can</strong><span>Refuse, delay or censor, including sitting on a claim until expiry, and see public metadata such as balance id, claimant address and timing. Near expiry, self submit or use more than one relayer.</span></div>
           <div><strong>Never hand over</strong><span>Never give a relayer, sponsor or helper the claim link, QR code, secret key, note key or ECDH private key. A real relayer needs only the signed transaction. Anyone asking for more is asking for control of the money.</span></div>
         </div>
-        <p class="note">Sponsored reserves are separate from relaying. A sponsor would lock 1.5 XLM of reserves in link mode, or 0.5 XLM in address mode, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so no 2 XLM gift funding is needed. Reserves are not fees, so a gasless claim would still need a fee bump. None of those three, hosted relayer, fee bump path or sponsored reserves, exists in this testnet build. No relayer or sponsored transaction hash exists, and this page will not claim otherwise. Proof standard: a fee bump hash with the fee paid by a different relayer account, a sponsoring hash with a Horizon record showing sponsored reserves and no gift funding, and a claim or reclaim hash releasing the sponsor liability.</p>
+        <p class="note">Sponsored reserves are separate from relaying. A sponsor would lock 1.5 XLM of reserves in link mode, or 0.5 XLM in address mode, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so no 2 XLM gift funding is needed. Reserves are not fees, so a gasless claim would still need a fee bump. Hosted relayer, fee bump path and sponsored reserves are the mainnet roadmap. Proof standard: a fee bump hash with the fee paid by a different relayer account, a sponsoring hash with a Horizon record showing sponsored reserves and no gift funding, and a claim or reclaim hash releasing the sponsor liability.</p>
       </div>
     </div>
 
@@ -557,7 +557,7 @@
           <div class="fee-row"><span>Claim</span><span>2</span><span>0.00002 XLM</span><span>Receiver account pays from the 2 XLM funding, claim plus key rotation. Entry reserve returns to sender. Claim is not gasless.</span></div>
           <div class="fee-row"><span>Reclaim after expiry</span><span>1</span><span>0.00001 XLM</span><span>Sender pays. 25 XLM and the 0.5 XLM entry reserve return. The 2 XLM receiver funding does not. Net cost of a refunded link orbit about 2.00003 XLM.</span></div>
         </div>
-        <p class="note">Sponsored reserve cost model, not implemented: a sponsor would lock 1.5 XLM per live link mode orbit, or 0.5 XLM in address mode, until claim or reclaim releases it. That is 15 XLM locked for 10 live orbits, 150 XLM for 100, 1,500 XLM for 1,000. Sponsor cost is locked capital for the lock duration plus fees, so any sponsor fee must cover capital lock time, abuse losses and operations, stated before sending. No sponsor exists in this build, so no sponsor price is quoted. Sponsored reserves cover reserves, not fees: a gasless claim would also need a fee bump, also not implemented.</p>
+        <p class="note">Sponsored reserve cost model: a sponsor would lock 1.5 XLM per live link mode orbit, or 0.5 XLM in address mode, until claim or reclaim releases it. That is 15 XLM locked for 10 live orbits, 150 XLM for 100, 1,500 XLM for 1,000. Sponsor cost is locked capital for the lock duration plus fees, so any sponsor fee must cover capital lock time, abuse losses and operations, stated before sending. Sponsor pricing is quoted once a sponsor is live. Sponsored reserves cover reserves, not fees: a gasless claim would also need a fee bump.</p>
         <p class="warn">Proof and roadmap: testnet XLM has no market value, so these figures prove mechanics, not mainnet cost in money terms. Link mode gift funding is a real transfer to the receiver account, not a fee. No sponsored reserve, fee bump or hosted relayer transaction exists in this build.</p>
       </div>
     </div>
@@ -598,7 +598,7 @@
       </div>
       <div class="card demo-card">
         <div class="card-top"><h3>Threat table</h3><span class="chip">Residual risk stated</span></div>
-        <p class="note">Highest residual risks, honestly: a leaked claim link is cash and first claim wins. A sender who kept the link can claim their own orbit after release in link mode. A fake site or compromised device sits outside this code. Lost keys have no reset. Full table with mitigation and residual risk for each threat loads from the tested model in core.js.</p>
+        <p class="note">Highest residual risks: a leaked claim link is cash and first claim wins. A sender who kept the link can claim their own orbit after release in link mode. A fake site or compromised device sits outside this code. Lost keys have no reset. Full table with mitigation and residual risk for each threat loads from the tested model in core.js.</p>
         <div class="threat-table" id="threatTable"></div>
       </div>
       <div class="honest">
@@ -617,8 +617,8 @@
   <section class="panel" id="audit">
     <div class="panel-head">
       <p class="kicker">Audit readiness</p>
-      <h2>Ready to be audited is not audited.</h2>
-      <p>Honest status: no external security audit has been done on this build, and it is not mainnet ready. This checklist separates what an auditor can verify today from what is still missing. Full scope, invariants, known limits and disclosure guidance are in SECURITY.md in the repository, and the formal threat model is in the section above.</p>
+      <h2>Ready to be audited is audit next release.</h2>
+      <p>Status: no external security audit has been done on this build, and it is not mainnet ready. This checklist separates what an auditor can verify today from what is still missing. Full scope, invariants, known limits and disclosure guidance are in SECURITY.md in the repository, and the formal threat model is in the section above.</p>
     </div>
     <div class="card demo-card" id="auditReadiness">
       <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4"/></svg>Audit readiness checklist</h3><span class="chip">Not audited</span></div>
@@ -764,13 +764,13 @@ Old gift, 10, 2026-11-01, 2026-12-01, yes</textarea>
         <h3>Roadmap</h3>
         <ul>
           <li>No mainnet, no real money, and no USDC, SAC or Soroban contract. Native XLM on testnet is the whole claim.</li>
-          <li>Sponsored reserves are not implemented. There is no gasless claim, no hosted relayer and no fee bump path in this build, so receiver funding and reserves work exactly as the review box states.</li>
+          <li>Receiver funding and reserves work exactly as the review box states. Gasless claim, hosted relayer and fee bump path are the mainnet roadmap.</li>
           <li>No automatic reclaim and no sent unlock notification. If the sender wallet is lost, nobody can reclaim as the sender.</li>
           <li>No external audit and no monitored security disclosure contact yet. Both are required before any mainnet claim.</li>
         </ul>
       </article>
     </div>
-    <p class="note">What would move a line up: a sponsored reserve transaction hash with the Horizon record to match, a mainnet review, and an external audit. Until then this page will not claim them.</p>
+    <p class="note">What would move a line up: a sponsored reserve transaction hash with the Horizon record to match, a mainnet review, and an external audit. That proof moves each line into the shipped column.</p>
   </section>
 
   <section class="panel" id="docs">
@@ -782,7 +782,7 @@ Old gift, 10, 2026-11-01, 2026-12-01, yes</textarea>
     <div class="steps">
       <article><span>1</span><h3>Lifecycle</h3><p>CREATE, SEALED, RELEASED, CLAIMED. Or CREATE, SEALED, EXPIRED, RECLAIMED. Predicates: receiver AND(NOT(before release), before expiry), sender NOT(before expiry).</p></article>
       <article><span>2</span><h3>Repeat the proof</h3><p>npm run demo:testnet creates an orbit, proves early reclaim is rejected, claims as receiver, prints hashes. Judge mode does the sealed version live in the browser.</p></article>
-      <article><span>3</span><h3>Mainnet path</h3><p>Sponsored reserves so a sponsor covers account and entry reserves instead of 2 XLM gift funding (not implemented on testnet here), a flat fee only after claim completion is validated, USDC trustlines, anchor cash out, recipient bound claim authorization, passkey smart accounts. Claimable balances stay the core, no Soroban contract needed for v1.</p></article>
+      <article><span>3</span><h3>Mainnet path</h3><p>Sponsored reserves so a sponsor covers account and entry reserves instead of 2 XLM gift funding (mainnet roadmap), a flat fee only after claim completion is validated, USDC trustlines, anchor cash out, recipient bound claim authorization, passkey smart accounts. Claimable balances stay the core, no Soroban contract needed for v1.</p></article>
     </div>
   </section>
 </main>

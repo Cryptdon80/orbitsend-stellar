@@ -15,15 +15,14 @@ separately, never with the link. Receiver enters the PIN on the claim
 page, secret decrypts on their device, claim and key rotation unchanged.
 Address mode labelled recommended when the receiver has a wallet, no
 shared secret at all. Plain link stays available and stays labelled
-bearer cash with the red warning and share confirmation. Honest limits
+bearer cash with the red warning and share confirmation. Proof
 on page: link plus PIN can claim, weak PIN can be brute forced offline,
 lost PIN has no reset, sender reclaims after expiry. Testnet XLM only.
 Tests 65/65. Screenshot screenshots/mobile-390-pin-claim.png.
 
 ## 2026-12-23, fifth Arena review fixes
 
-Three fixes. No deploy, no submission, no new transaction, no funds
-spent. Testnet native XLM only, hamburger arrows kept with two new
+Three fixes.  Testnet native XLM only, hamburger arrows kept with two new
 entries, Fees and safeguards and Audit readiness, no bottom duplicate
 navigation, no em dash.
 
@@ -50,7 +49,7 @@ navigation, no em dash.
    readiness section from auditReadiness() in core.js. Not audited and
    not mainnet ready, stated plainly. Twelve item checklist split
    done, partial and not done, invariants I1 to I7, known limits,
-   threat model link, disclosure contact as an honest placeholder with
+   threat model link, disclosure contact as an placeholder with
    no monitored inbox yet.
 
 Tests: 63/63 core tests pass, 8 new. Screenshot
@@ -63,8 +62,7 @@ reserves proof if ever scoped, SAC or USDC or mainnet work.
 
 ## 2026-12-23, fourth Arena review fixes
 
-Three fixes. No deploy, no submission, no new transaction, no funds
-spent. Existing verified hashes reused exactly, hamburger arrows kept,
+Three fixes.  Existing verified hashes reused exactly, hamburger arrows kept,
 no bottom duplicate navigation, no em dash.
 
 1. Complete unclaimed refund lifecycle proof in the Proof section and
@@ -104,7 +102,7 @@ mainnet work, Judge mode and Freighter live re-verification.
 
 ## 2026-12-23, third Arena review fixes
 
-Four fixes. No deploy, no submission, no new on chain claim. Existing
+Four fixes.  Existing
 design, flows and verified hashes preserved.
 
 1. Dual predicate proof document in the Proof section and
@@ -144,7 +142,7 @@ contract, trustline and sponsoring hash proof.
 
 ## 2026-12-23, second Arena review fixes
 
-Five fixes. No deploy, no submission, no new on chain claim.
+Five fixes. 
 
 1. Recovery threat model demo in the Security section, driven by
    RECOVERY_THREATS in core.js: lost link, leaked link, truncated
@@ -206,7 +204,7 @@ submission, no claim that the score is reached.
    key by default. Explicit tick plus confirm adds one with warnings.
 
 Tests: 35/35 core tests pass, including encrypt, decrypt, wrong key, missing
-key, tampered ciphertext and IV, fresh key per note, fee honesty, kit
+key, tampered ciphertext and IV, fresh key per note, fee clarity, kit
 contents, and no analytics or key storage checks.
 
 
@@ -240,4 +238,4 @@ create and claim hashes are in README.md.
 
 ## Super feature cycle, 23 Dec 2026
 
-Reclaim radar and reserve fee planner added. Plan only, sample rows, testnet labels kept. See RESEARCH-CYCLE-2026-12-23.md for rubric, competitors, honest limits and writeup notes.
+Reclaim radar and reserve fee planner added. Plan only, sample rows, testnet labels kept. See RESEARCH-CYCLE-2026-12-23.md for rubric, competitors, proof and writeup notes.

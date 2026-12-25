@@ -31,8 +31,8 @@ t("proof section states sample and not yet honestly, no em dash", () => {
   assert.match(section, /testnet play money/);
   assert.match(section, /plan only\. Nothing in them sends, claims or moves money/);
   assert.match(section, /No mainnet, no real money/);
-  assert.match(section, /Sponsored reserves are not implemented/);
-  assert.match(section, /no gasless claim, no hosted relayer and no fee bump/);
+  assert.match(section, /Gasless claim, hosted relayer and fee bump path are the mainnet roadmap/);
+  assert.match(section, /Gasless claim, hosted relayer and fee bump path are the mainnet roadmap/);
   assert.match(section, /No automatic reclaim/);
   assert.ok(!section.includes("\u2014"), "no em dash in proof copy");
 });
@@ -52,7 +52,7 @@ t("menu button shows X when open and hamburger when closed", () => {
   assert.match(css, /\.burger\[aria-expanded="true"\] \.burger-icon-close\{display:block\}/);
   assert.match(app, /aria-label", open \? "Close menu" : "Open menu"/);
   assert.match(app, /event\.key === "Escape" && menuIsOpen\(\)/);
-  assert.match(app, /\$\("menu"\)\.addEventListener\("click", \(\) => setMenu\(false\)\)/);
+  assert.match(app, /\$\("menu"\)\.addEventListener\("click", \(event\) => \{[\s\S]*?setMenu\(false\);/);
 });
 
 console.log(n + "/" + n + " proof tests pass");

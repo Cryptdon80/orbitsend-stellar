@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitSend. Send now. Arrive when it matters.</title>
+<meta name="description" content="OrbitSend is a scheduled irrevocable transfer on Stellar. Micro vesting, savings locks and milestone payouts sealed in a claimable balance until the date you choose. Receiver claims with one link, no wallet needed first. Nobody claims, sender reclaims after expiry.">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="styles.css?v=original1">
+<script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
+<header class="top">
+  <a class="brand" href="#top" aria-label="OrbitSend home">
+    <img src="logo.svg" alt="" width="34" height="34">
+    <span>Orbit<em>Send</em></span>
+  </a>
+  <nav class="desk" aria-label="Main">
+    <a href="#send">Send</a><a href="#orbits">My Orbits</a><a href="#claim">Claim</a><a href="#proof">Proof</a><a href="#how">How it works</a><a href="#security">Security</a>
+  </nav>
+  <div class="top-right">
+    <span class="net" id="netPill"><i></i>Stellar testnet</span>
+    <button class="theme-btn" id="themeBtn" aria-label="Switch to light theme" title="Switch theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    </button>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+      <svg class="burger-icon-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <svg class="burger-icon-close" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+</header>
+<div class="menu" id="menu" hidden>
+  <a href="#send"><span>Send</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#orbits"><span>My Orbits</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#claim"><span>Claim</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#proof"><span>Proof</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#refund-proof"><span>Refund proof</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#how"><span>How it works</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#security"><span>Security</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#threat-model"><span>Threat model</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#fees"><span>Fees and safeguards</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#audit"><span>Audit readiness</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#cycle-tools"><span>Reclaim radar</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#super-tools"><span>Planner tools</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a><a href="#docs"><span>Docs</span><svg class="menu-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+  <p>Testnet demo. Real transactions, play money. No sign in needed to look around.</p>
+</div>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="proof-pill"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span id="ledgerPill">Connecting to Horizon testnet</span></p>
+      <h1>Send now. <span class="hl">Arrive when it matters.</span></h1>
+      <p class="lede">A scheduled irrevocable transfer. Send money today, sealed until the date you choose, and Stellar enforces when it opens. Micro vesting tranches, savings locks, milestone payouts, rent and school fees on the due date. You cannot pull it back early. They cannot claim early. Nobody claims, it returns to you after expiry. No OrbitSend server holds your money.</p>
+      <p class="typing" aria-label="Money waits in orbit until they claim it."><span id="typingPhrase" aria-hidden="true"></span><span class="caret" aria-hidden="true"></span></p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#send">Send money<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+        <button class="btn ghost" id="judgeBtn" type="button">Judge mode, 2 minute lock</button>
+        <a class="btn ghost" href="#claim">I received a link</a>
+      </div>
+      <p class="no-signin">No sign in to look around. Connect a demo wallet or Freighter only when you are ready to send.</p>
+      <ul class="checks">
+        <li>Micro vesting, savings locks, milestone payouts, birthday, rent, school fees</li>
+        <li>Irrevocable until expiry: no early claim, no early reclaim, network enforced</li>
+        <li>Receiver needs no wallet first. PIN protected claim link, link alone is useless, or address mode if they have a wallet</li>
+        <li>Private note encrypted on your device, key only in the link fragment</li>
+        <li>Every step is a real testnet transaction, fees and reserves shown first</li>
+      </ul>
+    </div>
+
+    <div class="dashboard" aria-label="OrbitSend product dashboard">
+      <div class="dash-head">
+        <div class="dash-id">
+          <span class="dash-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span>
+          <div><strong>Orbit dashboard</strong><span>Claimable balance, live status</span></div>
+        </div>
+        <canvas id="orbitCanvas" width="220" height="220" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="dash-status">
+        <span class="stage-tag" id="stageTag">READY</span>
+        <strong id="stageTitle">No orbit yet</strong>
+        <span id="stageSub">Connect a demo wallet below, then send your first orbit. Or press Judge mode.</span>
+        <div class="expiry-row">
+          <span class="expiry"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="dashCountdown">Countdown appears here once an orbit is created.</span></span>
+          <span class="chip lime" id="dashStatus">Waiting</span>
+        </div>
+      </div>
+
+      <div class="qr-panel">
+        <canvas id="qrPattern" width="120" height="120" aria-label="QR code for the claim link"></canvas>
+        <div class="qr-copy">
+          <strong><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>Claim link</strong>
+          <p id="dashLinkState">Your claim link and its QR code appear here after you send.</p>
+          <div class="bearer-banner amber compact" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div><strong>This link is cash</strong><ul><li>Anyone holding it can claim once it opens.</li><li>Do not post it publicly or screenshot it.</li></ul></div></div>
+          <label class="ack share-ack"><input type="checkbox" id="dashShareAck"> I understand anyone with this link can claim. I will share it privately only.</label>
+          <button class="btn primary small" id="dashCopy" type="button">Copy claim link</button>
+          <p class="qr-label" id="qrLabel">Real scannable QR code once your link exists.</p>
+        </div>
+      </div>
+
+      <div class="dash-proof">
+        <p class="dash-proof-title">Verified testnet proof, 23 Dec 2026</p>
+        <a class="proof-row" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d">
+          <span class="proof-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span>
+          <span class="proof-main"><strong>Sealed orbit created, 25 XLM</strong><small class="mono">48e66e00bf...30c775d</small></span>
+          <span class="proof-state">On chain</span>
+        </a>
+        <a class="proof-row" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08">
+          <span class="proof-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></span>
+          <span class="proof-main"><strong>Claimed after opening, key retired</strong><small class="mono">c06d632727...6aaf08</small></span>
+          <span class="proof-state">Claimed</span>
+        </a>
+        <div class="proof-row static">
+          <span class="proof-ic warn-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg></span>
+          <span class="proof-main"><strong>Early claim and reclaim</strong><small class="mono">rejected by network, op_cannot_claim</small></span>
+          <span class="proof-state muted-state">Rejected</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="judge" hidden>
+    <div class="panel-head">
+      <p class="kicker">Judge mode</p>
+      <h2>Sealed, rejected, opened, claimed. Live.</h2>
+      <p>One button creates a real orbit that opens in 2 minutes and expires in 5, tries an early claim and an early reclaim so the network itself rejects both, then claims when it opens. A second orbit is left unclaimed for reclaim after expiry.</p>
+    </div>
+    <div class="card">
+      <ol class="judge-log" id="judgeLog"></ol>
+      <p class="status" id="judgeStatus" role="status"></p>
+    </div>
+  </section>
+
+  <section class="panel" id="send">
+    <div class="panel-head">
+      <p class="kicker">01 · Send</p>
+      <h2>Connect a wallet. Then send.</h2>
+      <p>No account and no password. The demo wallet is created in your browser and funded by Friendbot on testnet. Or connect Freighter if you have it. Secrets never leave this tab. Never paste a real secret key anywhere, including here.</p>
+    </div>
+    <div class="grid2">
+      <div class="card wallet">
+        <div class="card-top"><h3>Connect wallet</h3><span class="chip" id="walletChip">Not connected</span></div>
+        <p class="mono break" id="walletKey">No wallet connected yet. Browsing needs no sign in.</p>
+        <p class="balance"><span id="walletBalance">0</span> <small>XLM testnet</small></p>
+        <div class="row">
+          <button class="btn primary" id="makeWallet">Connect demo wallet</button>
+          <button class="btn ghost" id="freighterBtn">Connect Freighter</button>
+          <button class="btn ghost" id="refreshWallet" disabled>Refresh balance</button>
+        </div>
+        <p class="note" id="walletNote">Friendbot gives testnet XLM free. This is play money for judging the flow.</p>
+        <div class="presets" id="presets" aria-label="Purpose presets"></div>
+        <label id="otherPurposeWrap" hidden>What is this money for?
+          <input id="otherPurpose" autocomplete="off" maxlength="60" placeholder="e.g. Shop rent deposit">
+        </label>
+        <p class="note" id="otherPurposeNote" hidden>Your custom purpose is saved as the preset purpose and private note. You can still edit the private note below.</p>
+        <p class="note">Presets set the dates and note. Choose Other to type your own purpose. Micro vesting and milestone payouts open on the agreed date. A savings lock can point at your own address. The lock enforces dates only, it cannot verify work delivery.</p>
+      </div>
+      <form class="card" id="sendForm">
+        <div class="card-top"><h3>New orbit</h3><span class="chip violet">Claimable balance</span></div>
+        <label>Receiver name
+          <input id="recvName" autocomplete="off" placeholder="Mama in Ibadan" maxlength="40">
+        </label>
+        <div class="row fields">
+          <label>Amount, XLM
+            <input id="amount" type="number" min="1" max="1000" step="0.5" value="25">
+          </label>
+          <label>Receiver
+            <select id="receiverMode">
+              <option value="link">No wallet yet, claim link</option>
+              <option value="address">Has a wallet address, recommended</option>
+            </select>
+          </label>
+        </div>
+        <label id="addressWrap" hidden>Receiver Stellar address, recommended, no shared secret
+          <input id="receiverAddress" autocomplete="off" placeholder="G..." maxlength="56">
+        </label>
+        <p class="note" id="addressNote" hidden>Address mode is recommended when the receiver has a wallet. The orbit locks to their address on chain. Only that wallet can claim. There is no claim link secret to leak. Check the address twice.</p>
+        <div id="pinWrap">
+          <label>Claim protection
+            <select id="claimProtection">
+              <option value="pin" selected>PIN protected link, recommended. Link alone is useless</option>
+              <option value="link">Plain link only. Anyone with the link can claim, like cash</option>
+            </select>
+          </label>
+          <div id="pinFields">
+            <div class="row fields">
+              <label>Claim PIN, 8 to 12 digits best
+                <input id="claimPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="8 to 12 digits" maxlength="12">
+              </label>
+              <label>Type PIN again
+                <input id="claimPinConfirm" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Same PIN" maxlength="12">
+              </label>
+            </div>
+            <div class="bearer-banner amber compact" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div><strong>Send the PIN separately, never with the link</strong><ul><li>The claim secret is encrypted with this PIN on your device. A leaked link alone cannot claim.</li><li>Send link in one message, PIN in another, ideally a different channel.</li><li>Anyone with link plus PIN can claim once it opens, including you, until claim rotation.</li><li>Lost PIN has no reset. Receiver cannot claim, you reclaim after expiry.</li></ul></div></div>
+          </div>
+          <p class="note" id="plainLinkNote" hidden>Plain link chosen. Anyone who gets this link can claim the money once it opens. PIN protection is safer, and address mode is safest if the receiver has a wallet.</p>
+        </div>
+        <div class="row fields">
+          <label>Time capsule, when it opens
+            <select id="releaseId"></select>
+          </label>
+          <label>Claim window, expiry
+            <select id="windowId"></select>
+          </label>
+        </div>
+        <div class="row fields">
+          <label>Or exact opening time, local
+            <input id="releaseAt" type="datetime-local">
+          </label>
+          <label>Or exact expiry, local
+            <input id="expiryAt" type="datetime-local">
+          </label>
+        </div>
+        <label>Private note, optional, encrypted on this device
+          <input id="sealedNote" autocomplete="off" maxlength="80" placeholder="Vesting tranche 3 of 6">
+        </label>
+        <p class="note">The note is AES-GCM encrypted in your browser. Ciphertext travels in the link, the key lives only in the link fragment after #, and only a SHA-256 hash commitment goes on chain. Lose the key part of the link and the note stays locked. The money claim still works.</p>
+        <label>Private note protection
+          <select id="noteMode">
+            <option value="link">Link key, default. Note key rides in the link fragment</option>
+            <option value="ecdh">Receiver ECDH public key. No note key in the link</option>
+          </select>
+        </label>
+        <label id="ecdhWrap" hidden>Receiver ECDH public key, P-256, shared by the receiver first
+          <input id="receiverEcdhKey" autocomplete="off" placeholder="Paste the public key the receiver shared">
+        </label>
+        <p class="note" id="ecdhNote" hidden>ECDH option: the note is encrypted to the receiver public key with a fresh ephemeral key per note, ECDH P-256 plus HKDF-SHA256 plus AES-GCM, all in your browser. A leaked link alone cannot read the note, but the link is still a bearer link for the money. The receiver opens the note with their private key, kept offline. Lose that private key and the note stays locked. This does not reuse any Stellar secret key.</p>
+        <div class="review" id="reviewBox" aria-live="polite"></div>
+        <p class="note">Anti-drain safeguards run before signing: 1,000 XLM cap per orbit, 365 day maximum lock, duplicate guard for 10 minutes, at most 10 orbits and 2,000 XLM per hour from this browser. Warnings for large, small-overhead, long-lock and short-window orbits appear in the review above. <a href="#fees">Fee economics and safeguards in full</a>.</p>
+        <div class="bearer-banner red" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div><strong>Before you send: the claim link is cash</strong><ul><li>Anyone who gets this link can claim the money once it opens. First claim wins, no clawback.</li><li>Treat it like cash. Never post it publicly, screenshot it, or forward it.</li><li>Send it privately to the receiver only, in full, including everything after the # sign.</li><li>The sender also knows the link until the receiver claims and the link key is rotated on chain.</li></ul></div></div>
+        <label class="ack"><input type="checkbox" id="ackRisk"> I understand the risk. Plain link: anyone holding it can claim. PIN link: anyone with link plus PIN can claim, and a lost PIN has no reset. I will send the PIN separately.</label>
+        <button class="btn primary big" id="sendBtn" type="submit" disabled>Create the orbit</button>
+        <p class="status" id="sendStatus" role="status"></p>
+      </form>
+    </div>
+    <div class="card link-card" id="linkCard" hidden>
+      <div class="card-top"><h3>Claim link for <span id="linkName"></span></h3><span class="chip lime" id="linkCountdown"></span></div>
+      <div class="bearer-banner red" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div><strong id="shareBannerTitle">Stop. Anyone with this link can take the money</strong><ul><li>Anyone who gets this link can claim the money once it opens. First claim wins, no clawback.</li><li>Treat it like cash. Never post it publicly, screenshot it, or forward it.</li><li>Send it privately to the receiver only, in full, including everything after the # sign.</li><li>The sender also knows the link until the receiver claims and the link key is rotated on chain.</li></ul></div></div>
+      <div class="bearer-banner amber" id="pinShareBox" role="alert" hidden><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div><strong>PIN protected. This link alone is useless</strong><ul><li>Now send the PIN separately. Never in the same message as this link.</li><li>The PIN is not in the link, not stored here, and OrbitSend never sees it.</li><li>Anyone with link plus PIN can claim once it opens. Keep both private.</li></ul></div></div>
+      <div class="link-grid">
+        <div>
+          <canvas id="qrPatternLarge" width="180" height="180" aria-label="QR code for the claim link"></canvas>
+          <p class="qr-label" id="qrLargeLabel">Scan to open the claim page. Treat the QR like the link, it carries the claim secret.</p>
+        </div>
+        <div class="link-main">
+          <p class="mono break" id="claimLink"></p>
+          <label class="ack share-ack"><input type="checkbox" id="shareAck"> <span id="shareAckText">I understand this link is like cash. Anyone holding it can claim once it opens, including the sender until claim rotation. I will send it privately to the receiver only and never post it publicly.</span></label>
+          <div class="row">
+            <button class="btn primary" id="copyLink" disabled>Copy claim link</button>
+            <a class="btn ghost" id="whatsLink" target="_blank" rel="noopener" aria-disabled="true">Share on WhatsApp</a>
+            <a class="btn ghost" id="openLink" href="#claim">Open it as the receiver</a>
+            <a class="btn ghost" id="createTxLink" target="_blank" rel="noopener">View create transaction</a>
+          </div>
+          <p class="warn" id="shareWarn">Anyone holding this link can claim once it opens, like cash in an envelope. Send it privately and copy it in full, including everything after the # sign: that fragment carries the claim secret and the private note key, and browsers do not send fragments to servers. A lost link means the receiver cannot claim, and you reclaim after expiry. Download the recovery kit now and store it privately. Prepare the unlock reminder too: it is a calendar file made on this device, nothing is sent, and it deliberately leaves the claim link out.</p>
+          <div class="row kit-row">
+            <button class="btn ghost" id="senderKitBtn" type="button">Download recovery kit</button>
+            <button class="btn ghost" id="senderKitPrint" type="button">Print recovery kit</button>
+            <button class="btn ghost" id="senderReminderBtn" type="button">Prepare unlock reminder</button>
+            <button class="btn ghost" id="senderReminderCopy" type="button">Copy reminder text</button>
+            <button class="btn ghost" id="senderBlindedBtn" type="button">Prepare blinded reminder</button>
+            <button class="btn ghost" id="senderBlindedCopy" type="button">Copy blinded text</button>
+          </div>
+          <label class="ack"><input type="checkbox" id="kitIncludeSecret"> Also include the raw claim secret in the kit. Dangerous: anyone who reads the file controls the money. Off by default, only for an offline backup you control.</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="orbits">
+    <div class="panel-head">
+      <p class="kicker">02 · My Orbits</p>
+      <h2>Everything you sent, read from the chain.</h2>
+      <p>Saved in this browser as metadata only. Claim secrets are never stored here. Status refresh checks Horizon, the chain is the source of truth.</p>
+    </div>
+    <div class="card">
+      <div class="orbit-tools">
+        <input id="orbitSearch" type="search" placeholder="Search name, purpose, balance id">
+        <select id="orbitFilter">
+          <option value="all">All states</option><option value="sealed">Sealed</option>
+          <option value="orbiting">Open to claim</option><option value="reclaimable">Expired</option>
+          <option value="landed">Landed</option>
+        </select>
+        <button class="btn ghost" id="orbitRefresh" type="button">Refresh from chain</button>
+      </div>
+      <p class="note" id="orbitTotal">Total in orbit: 0 XLM</p>
+      <div class="ledger" id="orbitList"><p class="empty">No orbits from this browser yet. Send one above or press Judge mode.</p></div>
+    </div>
+    <div class="card track-card">
+      <div class="card-top"><h3>Track or verify any orbit</h3><span class="chip">Public</span></div>
+      <p class="note">Paste a claimable balance id. Anyone can verify amount, sponsor and claim conditions on Horizon. Private notes never appear here.</p>
+      <div class="orbit-tools">
+        <input id="trackId" placeholder="Claimable balance id, 00000000...">
+        <button class="btn primary" id="trackBtn" type="button">Verify on chain</button>
+      </div>
+      <div id="trackOut" class="track-out" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="claim">
+    <div class="panel-head">
+      <p class="kicker">03 · Claim</p>
+      <h2>Open the link. The money lands.</h2>
+      <p>Your wallet was funded when the orbit was created, so claiming needs no Friendbot and no seed phrase first. At claim time the link key is retired and replaced with a fresh key made on your device, or the money is sent straight to your own address.</p>
+    </div>
+    <div class="card claim-card">
+      <div class="card-top"><h3 id="claimTitle">No claim link loaded</h3><span class="chip" id="claimChip">Waiting</span></div>
+      <p id="claimBody">Create an orbit above, or open a claim link someone sent you.</p>
+      <div class="bearer-banner amber" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div><strong>Keep this link secret</strong><ul><li>Anyone else who gets it can claim the money once it opens, before you. First claim wins.</li><li>Do not forward it, post it, or screenshot it. The QR code is the link too.</li><li>The sender knows the link until you claim. Claiming rotates the link key on chain and retires it.</li></ul></div></div>
+      <div id="claimPinWrap" hidden>
+        <div class="bearer-banner amber compact" role="alert"><span class="bearer-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div><strong>This claim is PIN protected</strong><ul><li>The link alone cannot claim. Enter the PIN the sender sent separately.</li><li>The PIN is checked on this device only. It is never stored or sent.</li><li>Wrong PIN claims nothing. Lost PIN has no reset, sender reclaims after expiry.</li></ul></div></div>
+        <label>Claim PIN from the sender, sent separately
+          <input id="claimPinInput" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter PIN" maxlength="12">
+        </label>
+        <button class="btn primary" id="claimPinBtn" type="button">Unlock claim with PIN</button>
+        <p class="status" id="claimPinStatus" role="status"></p>
+      </div>
+      <p class="claim-note" id="claimNote" hidden></p>
+      <div id="claimEcdhWrap" hidden>
+        <label>Your ECDH private key, JWK text you saved offline. Used on this device only, never stored or sent
+          <input id="claimEcdhKey" type="password" autocomplete="off" placeholder="Paste private key JWK to open the note">
+        </label>
+        <button class="btn ghost" id="claimEcdhBtn" type="button">Open private note with my key</button>
+      </div>
+      <p class="note" id="claimCountdown"></p>
+      <label>Optional, send claimed XLM to my own address instead
+        <input id="claimDest" autocomplete="off" placeholder="G... your own Stellar address" maxlength="56">
+      </label>
+      <div class="row">
+        <button class="btn primary big" id="claimBtn" disabled>Claim to my new wallet</button>
+        <button class="btn ghost" id="reclaimBtn" disabled>Sender reclaim, after expiry</button>
+      </div>
+      <p class="status" id="claimStatus" role="status"></p>
+      <div id="newKeyBox" class="new-key" hidden>
+        <h4>Save your new wallet key now</h4>
+        <p class="note">The claim link key has been disabled on chain. This fresh secret, made on your device, is now the only key to your wallet. OrbitSend never sees it. Save it somewhere safe, anyone with it controls the money.</p>
+        <p class="mono break" id="newKeySecret"></p>
+        <button class="btn ghost" id="copyNewKey" type="button">Copy secret key</button>
+      </div>
+      <div class="row kit-row">
+        <button class="btn ghost" id="receiverKitBtn" type="button">Download recovery kit</button>
+        <button class="btn ghost" id="receiverKitPrint" type="button">Print recovery kit</button>
+        <button class="btn ghost" id="receiverReminderBtn" type="button">Prepare unlock reminder</button>
+        <button class="btn ghost" id="receiverReminderCopy" type="button">Copy reminder text</button>
+        <button class="btn ghost" id="receiverBlindedBtn" type="button">Prepare blinded reminder</button>
+        <button class="btn ghost" id="receiverBlindedCopy" type="button">Copy blinded text</button>
+      </div>
+      <label class="ack"><input type="checkbox" id="claimKitIncludeSecret"> Also include the raw claim secret in the kit. Dangerous: anyone who reads the file controls the money. Off by default, only for an offline backup you control.</label>
+      <p class="mono break" id="claimMeta"></p>
+    </div>
+  </section>
+
+  <section class="panel" id="proof">
+    <div class="panel-head">
+      <p class="kicker">04 · Proof</p>
+      <h2>Do not trust the page. Check the chain.</h2>
+      <p>Verified proof run from 23 Dec 2026 first, then every orbit, claim, reclaim and rejected attempt from this browser with its hash or network rejection.</p>
+    </div>
+    <div class="ledger verified">
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d"><div><strong>Sealed orbit created, 25 XLM, receiver funded in same transaction</strong><span>Judge flow run · balance 0000000000...de53ee3a · note hash in memo</span></div><span class="mono">48e66e00bf...30c775d</span></a>
+      <div class="entry"><div><strong>Early claim and early reclaim both rejected</strong><span>Network returned op_cannot_claim for both before release and expiry</span></div><span class="mono">no hash, rejected</span></div>
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08"><div><strong>Claimed after opening, link key retired</strong><span>Receiver balance 26.99997 XLM · master weight 0, fresh device signer weight 1</span></div><span class="mono">c06d632727...6aaf08</span></a>
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123"><div><strong>Unclaimed orbit reclaimed after expiry</strong><span>Second orbit, 5 XLM, returned to sender by predicate</span></div><span class="mono">dd7358acdd...73123</span></a>
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/48f62195eb15b4e3f6c5cedc6158d1b40f079b2081685b4b7cbf5b1bd444c2d9"><div><strong>Orbit created, 25 XLM</strong><span>Verified run · balance 0000000072...856bf1cf64</span></div><span class="mono">48f62195eb...444c2d9</span></a>
+      <a class="entry" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/ea612cff4a38e3f338f3d5ce03f0475b036a800e5792333740ce73a11163d15a"><div><strong>Receiver claimed</strong><span>Verified run · claimable balance deleted on claim</span></div><span class="mono">ea612cff4a...63d15a</span></a>
+      <div class="entry"><div><strong>Early sender reclaim rejected</strong><span>Network returned op_cannot_claim before expiry</span></div><span class="mono">no hash, rejected</span></div>
+    </div>
+    <div class="card proof-scope" id="sacProof">
+      <div class="card-top"><h3>SAC proof</h3><span class="chip">SAC next release</span></div>
+      <p class="note">A Stellar Asset Contract (SAC) is the Soroban contract interface for a classic Stellar asset. OrbitSend v1 does not deploy or call one, because a classic claimable balance already enforces the dates. So there is no SAC contract id and no Soroban invocation hash to show, and this page will not invent one.</p>
+      <div class="scope-grid">
+        <div><strong>Proved here</strong><span>Native XLM on Stellar testnet, classic claimable balance, receiver and sender predicates, Horizon record, create, claim and reclaim hashes above.</span></div>
+        <div><strong>Roadmap</strong><span>No SAC, no Soroban contract, no USDC, no mainnet. USDC would need a receiver trustline first. Mainnet would need sponsored reserves or an anchor cash out path.</span></div>
+        <div><strong>What SAC proof would require</strong><span>A published contract id, the asset it wraps, and invocation transaction hashes a judge can open. Until those exist, SAC stays a future option, not a feature.</span></div>
+      </div>
+    </div>
+    <div class="card proof-scope" id="dualPredicateProof">
+      <div class="card-top"><h3>Dual predicate proof, both branches</h3><span class="chip violet">Testnet hashes</span></div>
+      <p class="note">One claimable balance, two claimants. Receiver predicate AND(NOT(before release), before expiry). Sender predicate NOT(before expiry). Each branch below is tied to the testnet transaction that proved it, including the sender reclaim branch. Early attempts were rejected with op_cannot_claim. A rejected transaction is not included in a ledger, so there is no hash for it and none is example. Judge mode repeats both rejections live.</p>
+      <div id="dualPredicateOut" aria-live="polite">
+        <div class="scope-grid">
+          <div><strong>Before release</strong><span>Receiver rejected, sender rejected, op_cannot_claim. No hash, rejected.</span></div>
+          <div><strong>After release, before expiry</strong><span>Receiver claimed, link key retired. <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08">c06d632727...6aaf08</a></span></div>
+          <div><strong>After expiry, sender reclaim</strong><span>Unclaimed orbit returned to sender by predicate. <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123">dd7358acdd...73123</a> and again <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2">f1ee206647...d30c2</a></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card proof-scope" id="refund-proof">
+      <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Unclaimed refund lifecycle proof</h3><span class="chip violet">Complete state machine</span></div>
+      <p class="note">Nobody claims, the money comes back. This is the full path, transition by transition, tied to the already verified Stellar testnet hashes. No new transaction was made for this section. The claimed branch and the reclaimed branch are separate testnet orbits from the same proof runs, because one balance can only land once: the first successful claim deletes it. This proves every transition without pretending one balance was both claimed and refunded.</p>
+      <p class="warn">The refund is not automatic. At or after expiry the sender must submit claimClaimableBalance signed by the sender wallet. Until then the amount stays in the claimable balance, the receiver branch stays closed, and the 0.5 XLM entry reserve stays locked. If the sender wallet is lost, nobody can reclaim as the sender.</p>
+      <div id="refundLifecycleOut" aria-live="polite">
+        <ol class="lifecycle">
+          <li><strong>CREATE to SEALED.</strong> Sender creates a 25 XLM sealed orbit, receiver funded in the same transaction. Receiver predicate AND(NOT(before release), before expiry), sender predicate NOT(before expiry). <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d">48e66e00bf...30c775d</a> and Arena run <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/40161636e629bea4be8b01a02569fa6c835718b651507fc6ccb8ac764cf89e4b">40161636e6...cf89e4b</a></li>
+          <li><strong>Early claim rejected.</strong> Before release the receiver predicate is false. Network returned op_cannot_claim. No hash, rejected transactions are not included in a ledger.</li>
+          <li><strong>Early reclaim rejected.</strong> Before expiry the sender cannot pull the money back, even if the receiver never claims. Network returned op_cannot_claim. No hash, rejected.</li>
+          <li><strong>Claim branch.</strong> At or after release and before expiry the receiver claimed and the link key was retired in the same transaction. This branch closes the refund path for that balance. <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08">c06d632727...6aaf08</a> and Arena run <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/3556ff34c9572793e20d04740a49c0f915a6a4ffffbf0b24dd38e949a2003572">3556ff34c9...003572</a></li>
+          <li><strong>Expiry second.</strong> Nobody claimed. Receiver window closes, sender reclaim opens, decided by ledger close time. Still nothing moves until the sender acts.</li>
+          <li><strong>EXPIRED to RECLAIMED.</strong> Second orbit, 5 XLM, left unclaimed on purpose, returned to the sender by predicate after expiry. Proved twice. <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123">dd7358acdd...73123</a> and <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/f1ee2066479b27be018d40840ed4f975a36e3d630d9107e6f4e6d48d182b30c2">f1ee206647...d30c2</a></li>
+          <li><strong>Terminal.</strong> Reclaim deletes the balance entry and releases the 0.5 XLM entry reserve to the sender. A second claim or reclaim finds no balance.</li>
+        </ol>
+        <div class="scope-grid">
+          <div><strong>Refund maths, 25 XLM link mode</strong><span>Sender debit at create 27.50002 XLM. Back on reclaim: 25 XLM orbit amount plus 0.5 XLM entry reserve, minus about 0.00001 XLM reclaim fee. The 2 XLM receiver account funding is not returned, that account still exists. Net cost of a refunded link orbit: about 2.00003 XLM.</span></div>
+          <div><strong>Refund maths, 25 XLM address mode</strong><span>Sender debit at create 25.50001 XLM. Back on reclaim: 25 XLM plus 0.5 XLM entry reserve, minus about 0.00001 XLM reclaim fee. No gift funding was sent, so net cost is about 0.00002 XLM in network fees.</span></div>
+          <div><strong>Repeat it</strong><span>Press Judge mode, or run npm run demo:testnet. Both repeat the early claim and early reclaim rejections live. First run create <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/48f62195eb15b4e3f6c5cedc6158d1b40f079b2081685b4b7cbf5b1bd444c2d9">48f62195eb...444c2d9</a> and claim <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/ea612cff4a38e3f338f3d5ce03f0475b036a800e5792333740ce73a11163d15a">ea612cff4a...63d15a</a> are in the same proof record.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="ledger local" id="ledger">
+      <p class="empty">No transactions from this browser yet. Your first orbit will appear here with its hash.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="how">
+    <div class="panel-head">
+      <p class="kicker">How it works</p>
+      <h2>Scheduled irrevocable transfers. One primitive, two predicates, zero custody.</h2>
+    </div>
+    <div class="steps">
+      <article><span>1</span><h3>Create and seal</h3><p>One transaction funds the receiver account and creates the claimable balance. Receiver may claim only at or after release and before expiry. Sender may claim only at or after expiry. Stellar predicates enforce all three moments.</p></article>
+      <article><span>2</span><h3>Share and wait</h3><p>Share the claim link or QR privately, in full. <strong>Anyone holding it can claim once it opens, like cash. Never post it publicly.</strong> The private note is AES-GCM encrypted on the sender device: ciphertext in the link, key only in the fragment, SHA-256 hash commitment on chain. Amounts, addresses and times are public. Sealed means time locked, not hidden.</p></article>
+      <article><span>3</span><h3>Claim or reclaim</h3><p>Receiver claims and the link key is retired in the same transaction. Nobody claims, the sender reclaims after expiry. Early claim and early reclaim are rejected by the network, try Judge mode.</p></article>
+    </div>
+    <div class="honest">
+      <h3>Proof and roadmap</h3>
+      <ul>
+        <li>Built for micro vesting tranches, savings locks, milestone payouts, and dated money like birthday, rent and school fees. Each tranche or milestone is its own orbit with its own dates.</li>
+        <li>Testnet only in this build, XLM only. USDC needs a trustline on the receiver account before claiming.</li>
+        <li>Plain claim link is a bearer link: anyone with it, including the sender, can claim once it opens. PIN protected link fixes the leak: the claim secret is encrypted with a PIN sent separately, so the link alone is useless. Anyone with link plus PIN can still claim, and a weak PIN can be brute forced offline given time, so use 8 to 12 digits. Address mode is recommended when the receiver has a wallet, no shared secret at all.</li>
+        <li>A time lock cannot verify delivery of work, identity, or anything off chain. A milestone payout opens on the agreed date, not on proof of delivery. This is not a will, inheritance or estate tool.</li>
+        <li>Lost link: the receiver cannot claim and there is no reset. The sender reclaims after expiry. That is why every orbit has a printable recovery kit.</li>
+        <li>No OrbitSend server, database, custody or analytics. Horizon testnet is the only backend. Testnet resets can erase old proof, so hashes are rechecked before judging.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" id="security">
+    <div class="panel-head">
+      <p class="kicker">Security and transparency</p>
+      <h2>What is public, what is private, what can hurt you.</h2>
+    </div>
+    <div class="steps">
+      <article><span>1</span><h3>Public on chain</h3><p>Amount, asset, sender and receiver addresses, release and expiry predicates, memo hash, every transaction. Anyone can verify in Track above or on stellar.expert.</p></article>
+      <article><span>2</span><h3>Private note, encrypted</h3><p>The note is AES-GCM encrypted in the sender browser with a fresh random key. Ciphertext travels in the link payload, the key exists only as the k= part of the URL fragment after #, and only a SHA-256 hash commitment is on chain. The claim page decrypts locally, loads no analytics, and never sends or logs the key. Wrong or missing key shows a locked note.</p></article>
+      <article><span>3</span><h3>Keys stay on device</h3><p>Demo wallet secret lives in session storage for the tab. At claim, a fresh key is made on the receiver device and the link key is disabled on chain. Private keys are never transmitted or logged.</p></article>
+    </div>
+    <div class="honest">
+      <h3>Fees and reserves, shown before you sign</h3>
+      <ul>
+        <li>Receiver account funding, link mode: 2 XLM into a fresh account. 1 XLM is the account minimum (2 base reserves of 0.5 XLM) and stays locked while that account exists. The other 1 XLM is a buffer.</li>
+        <li>Claimable balance entry reserve: 0.5 XLM (1 base reserve) locked from the sender while the orbit exists, released back to the sender when it is claimed or reclaimed.</li>
+        <li>Network fees: about 0.00001 XLM per operation. Creation is 2 operations in link mode, 1 in address mode, paid by the sender. The review box shows the exact total debit.</li>
+        <li>The claim is not gasless. In link mode the receiver account pays about 0.00002 XLM (claim plus key rotation) out of the 2 XLM funding the sender already sent. In address mode the receiver pays about 0.00001 XLM from their own account. Reclaim costs the sender about 0.00001 XLM.</li>
+        <li>Sponsored reserves are the mainnet path: a sponsor covers the receiver account and entry reserves so no gift funding is needed. Roadmap: mainnet sponsored reserves.</li>
+      </ul>
+    </div>
+
+    <div class="card demo-card" id="pinClaim">
+      <div class="card-top"><h3>PIN protected claim, link alone is useless</h3><span class="chip violet">PBKDF2 plus AES-GCM</span></div>
+      <ul class="spec-list">
+        <li>Sender sets an 8 to 12 digit PIN. The claim secret is encrypted on the sender device: PBKDF2-HMAC-SHA256, 600,000 iterations, 16 byte salt, AES-GCM 256. The link carries only ciphertext.</li>
+        <li>PIN is sent separately, never with the link. It is not in the link, not stored, and no server sees it, there is no server.</li>
+        <li>Receiver opens the link, enters the PIN, the secret decrypts on their device, then claim rotates the link key on chain as before.</li>
+        <li>Proof and roadmap: anyone with link plus PIN can claim, including the sender, until rotation. A PIN is low entropy, a weak PIN can be brute forced offline. Lost PIN has no reset, sender reclaims after expiry. Address mode is recommended if the receiver has a wallet.</li>
+        <li>Testnet only, native XLM only. Amounts, addresses and times stay public on chain.</li>
+      </ul>
+      <button class="btn ghost" id="pinProofBtn" type="button">Run local PIN proof</button>
+      <p class="status" id="pinProofOut" role="status">Not run yet. It encrypts a sample claim secret with a sample PIN and checks the wrong PIN fails. No money moves.</p>
+    </div>
+
+    <div class="card demo-card" id="recoveryDemo">
+      <div class="card-top"><h3>Recovery threat model demo</h3><span class="chip">Tap a failure</span></div>
+      <p class="note">No server, no reset, no reissued link. Pick what went wrong and read exactly who can act, what happens to the money and the note, and how recovery works before anyone sends.</p>
+      <div class="presets threat-btns" id="threatBtns" aria-label="Recovery scenarios"></div>
+      <div class="threat-out" id="threatOut" aria-live="polite"></div>
+    </div>
+
+    <div class="grid2 demo-grid">
+      <div class="card demo-card" id="cryptoProof">
+        <div class="card-top"><h3>Crypto spec, proved locally</h3><span class="chip violet">AES-GCM</span></div>
+        <ul class="spec-list">
+          <li>AES-GCM, fresh random 256 bit key, 12 byte IV, 128 bit authentication tag per note.</li>
+          <li>Plaintext is JSON of note plus 16 byte salt. Ciphertext in the link payload, key only in the fragment.</li>
+          <li>On chain: only SHA-256(note|salt|receiver) as memo hash. No additional authenticated data, receiver binding is rechecked from that commitment.</li>
+          <li>No password, no escrow, no reset. Wrong key or tampered ciphertext fails authentication.</li>
+        </ul>
+        <button class="btn ghost" id="cryptoProofBtn" type="button">Run local crypto proof</button>
+        <p class="status" id="cryptoProofOut" role="status">Not run yet. It encrypts a sample note on this device and never shows the key.</p>
+      </div>
+      <div class="card demo-card" id="boundaryDemo">
+        <div class="card-top"><h3>Ledger boundary demo</h3><span class="chip">Exact seconds</span></div>
+        <p class="note">Demo orbit opens at second 100 and expires at second 200. Stellar ledger close time decides, not this page clock.</p>
+        <div class="presets boundary-btns" id="boundaryBtns" aria-label="Ledger boundary seconds"></div>
+        <div class="threat-out" id="boundaryOut" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="grid2 demo-grid">
+      <div class="card demo-card" id="ecdhProof">
+        <div class="card-top"><h3>ECDH note option, implemented</h3><span class="chip violet">P-256</span></div>
+        <ul class="spec-list">
+          <li>Receiver makes a P-256 key pair on their device and shares only the public key. Sender encrypts with a fresh ephemeral key per note: ECDH, then HKDF-SHA256, then AES-GCM. No note key rides in the link.</li>
+          <li>Proof and roadmap: P-256 through WebCrypto, not X25519. It does not reuse the Stellar ed25519 secret. The sender still knows the note. A leaked link cannot read the note, but can still claim the money.</li>
+          <li>Lost receiver private key locks the note forever, no reset. The money claim never depends on the note.</li>
+        </ul>
+        <button class="btn ghost" id="ecdhGenBtn" type="button">Create my ECDH note key pair</button>
+        <label>Public key, share this with the sender
+          <input id="ecdhPublicOut" readonly autocomplete="off" placeholder="Your public key appears here">
+        </label>
+        <label>Private key JWK, save offline, never share. This page does not store it
+          <input id="ecdhPrivateOut" readonly autocomplete="off" placeholder="Your private key appears here once">
+        </label>
+        <button class="btn ghost" id="ecdhProofBtn" type="button">Run local ECDH proof</button>
+        <p class="status" id="ecdhProofOut" role="status">Not run yet. It encrypts a sample note to a fresh key pair on this device and checks a wrong key fails.</p>
+      </div>
+      <div class="card demo-card" id="sponsoredProof">
+        <div class="card-top"><h3>Sponsored reserves, explanation and proof standard</h3><span class="chip">Roadmap</span></div>
+        <div id="sponsoredOut" aria-live="polite">
+          <p class="note">Today, link mode: sender pays 2 XLM receiver funding plus 0.5 XLM entry reserve locked, released back on claim or reclaim. The claim is not gasless.</p>
+          <p class="note">Sponsored path: a sponsor locks 1.5 XLM of reserves instead, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so no gift funding is needed. Reserves are not fees: a gasless claim would also need a fee bump.</p>
+          <p class="note">Proof standard: a testnet hash with the sponsoring operations, a Horizon account record showing sponsored reserves with no gift funding, and a claim or reclaim hash releasing the sponsor liability. Sponsored reserves join the roadmap once that proof standard is met.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card demo-card" id="relayerFallback">
+      <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="m10.5 7.5-4 8.5M13.5 7.5l4 8.5M8 19h8"/></svg>Permissionless relayer fallback, sponsored reserves disclosed</h3><span class="chip">No hosted relayer</span></div>
+      <div id="relayerOut" aria-live="polite">
+        <p class="note">What works today: there is no OrbitSend server, so claim and reclaim are already permissionless to submit. The receiver or sender signs claimClaimableBalance and submits it through this page, any Stellar wallet, any SDK, or any Horizon testnet endpoint, using the recovery kit. Site down does not strand the money.</p>
+        <p class="note">What a relayer would add: the claimant signs first, on their own device, then hands only the signed transaction to any relayer. The relayer submits it, or wraps it in a fee bump and pays the network fee. Stellar checks the claimant signature and predicates exactly as if the claimant submitted directly.</p>
+        <div class="scope-grid">
+          <div><strong>A relayer cannot</strong><span>Redirect the money, change amount, dates or predicates, claim early, reclaim early, claim twice, or read the private note. The claimant is fixed inside the signed transaction and the predicates live on chain.</span></div>
+          <div><strong>A relayer can</strong><span>Refuse, delay or censor, including sitting on a claim until expiry, and see public metadata such as balance id, claimant address and timing. Near expiry, self submit or use more than one relayer.</span></div>
+          <div><strong>Never hand over</strong><span>Never give a relayer, sponsor or helper the claim link, QR code, secret key, note key or ECDH private key. A real relayer needs only the signed transaction. Anyone asking for more is asking for control of the money.</span></div>
+        </div>
+        <p class="note">Sponsored reserves are separate from relaying. A sponsor would lock 1.5 XLM of reserves in link mode, or 0.5 XLM in address mode, through beginSponsoringFutureReserves and endSponsoringFutureReserves, so no 2 XLM gift funding is needed. Reserves are not fees, so a gasless claim would still need a fee bump. Hosted relayer, fee bump path and sponsored reserves are the mainnet roadmap. Proof standard: a fee bump hash with the fee paid by a different relayer account, a sponsoring hash with a Horizon record showing sponsored reserves and no gift funding, and a claim or reclaim hash releasing the sponsor liability.</p>
+      </div>
+    </div>
+
+    <div class="honest" id="unlockNotice">
+      <h3>Unlock notification, prepared not sent, blinded option</h3>
+      <ul>
+        <li>After creating or opening an orbit, use Prepare unlock reminder to download a calendar file for the opening time, with a 15 minute alert.</li>
+        <li>It is prepared on your device. This build has no server, no push service, and collects no email or phone number, so nothing is sent for you.</li>
+        <li>Blinded reminder: for shared or synced calendars. Generic title and body, opening and expiry times, and a one way tag only. No amount, no name, no balance id, no addresses, no note, no claim link, no secret. Prepared on your device, sent by nobody. Your calendar provider still sees the generic text and the times, so blinded means detail free, not anonymous.</li>
+        <li>The reminder deliberately contains no claim link and no secret. Calendars sync and get shared, bearer links must not ride along. Keep the link and recovery kit separately.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" id="fees">
+    <div class="panel-head">
+      <p class="kicker">Fee economics</p>
+      <h2>What an orbit costs, line by line.</h2>
+      <p>Testnet figures for this build, labelled as such. Roadmap: mainnet pricing. Stellar does not meter classic operations as gas: cost is a flat base fee per operation plus reserves locked while ledger entries exist. Base fee and base reserve are network parameters set by validator vote, so recheck the live ledger before any mainnet use.</p>
+    </div>
+    <div class="card demo-card" id="feeEconomics">
+      <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 18V6"/></svg>Gas, fees and reserves on Stellar testnet</h3><span class="chip">Testnet figures</span></div>
+      <div id="feeEconomicsOut" aria-live="polite">
+        <p class="note">Base fee: 100 stroops per operation, which is 0.00001 XLM, since 1 XLM is 10,000,000 stroops. Transaction fee equals operations times base fee at minimum. This build bids the base fee. Under surge pricing a higher inclusion fee can be required, so inclusion at this bid is not guaranteed.</p>
+        <div class="scope-grid">
+          <div><strong>Receiver account reserve</strong><span>New account minimum is 2 base reserves, 1 XLM. Link mode funds 2 XLM: 1 XLM minimum stays locked while the account exists, 1 XLM is buffer for the claim fee.</span></div>
+          <div><strong>Claimable balance entry reserve</strong><span>1 base reserve, 0.5 XLM, locked from the sender per orbit while it exists. Released back when the balance is claimed or reclaimed and the entry is deleted. Ten live orbits lock 5 XLM of entry reserves.</span></div>
+          <div><strong>Address mode</strong><span>No account funding and no account reserve added. The receiver account already carries its own minimum. Only the 0.5 XLM entry reserve locks.</span></div>
+        </div>
+        <div class="fee-table" role="table" aria-label="Cost table for a 25 XLM link mode orbit on testnet">
+          <div class="fee-row fee-head"><span>Action, 25 XLM link mode</span><span>Operations</span><span>Network fee</span><span>Who pays, what locks</span></div>
+          <div class="fee-row"><span>Create orbit</span><span>2</span><span>0.00002 XLM</span><span>Sender pays. Total debit 27.50002 XLM: 25 orbit, 2 receiver funding, 0.5 entry reserve locked.</span></div>
+          <div class="fee-row"><span>Claim</span><span>2</span><span>0.00002 XLM</span><span>Receiver account pays from the 2 XLM funding, claim plus key rotation. Entry reserve returns to sender. Claim is not gasless.</span></div>
+          <div class="fee-row"><span>Reclaim after expiry</span><span>1</span><span>0.00001 XLM</span><span>Sender pays. 25 XLM and the 0.5 XLM entry reserve return. The 2 XLM receiver funding does not. Net cost of a refunded link orbit about 2.00003 XLM.</span></div>
+        </div>
+        <p class="note">Sponsored reserve cost model: a sponsor would lock 1.5 XLM per live link mode orbit, or 0.5 XLM in address mode, until claim or reclaim releases it. That is 15 XLM locked for 10 live orbits, 150 XLM for 100, 1,500 XLM for 1,000. Sponsor cost is locked capital for the lock duration plus fees, so any sponsor fee must cover capital lock time, abuse losses and operations, stated before sending. Sponsor pricing is quoted once a sponsor is live. Sponsored reserves cover reserves, not fees: a gasless claim would also need a fee bump.</p>
+        <p class="warn">Proof and roadmap: testnet XLM has no market value, so these figures prove mechanics, not mainnet cost in money terms. Link mode gift funding is a real transfer to the receiver account, not a fee. No sponsored reserve, fee bump or hosted relayer transaction exists in this build.</p>
+      </div>
+    </div>
+    <div class="card demo-card" id="safeguards">
+      <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Anti-drain safeguards</h3><span class="chip violet">Enforced in core, tested</span></div>
+      <ul class="spec-list">
+        <li>Cap per orbit: at most 1,000 XLM. Amounts at or above 250 XLM warn in the review box and ask for a second confirmation before signing.</li>
+        <li>Minimum: at least 1 XLM, above the 0.5 XLM entry reserve locked plus create and claim fees, so an orbit never locks more in reserve than it sends. Small orbits warn when funding and locked reserve exceed a tenth of the amount.</li>
+        <li>Lock duration: at most 365 days, warning over 90 days. Claim window at least 60 seconds, warning under a day, because ledger time decides the boundary.</li>
+        <li>Duplicate and idempotency guard: the same receiver, amount and purpose created from this browser inside 10 minutes is rejected, and every orbit carries a deterministic idempotency key in its saved metadata.</li>
+        <li>Rate caps: at most 10 orbits and 2,000 XLM created from this browser in any hour. Rejections explain the cap and when to retry.</li>
+      </ul>
+      <p class="warn">Scope: rate, cap and duplicate checks run in this browser against orbits saved in this browser. Clearing storage or using another wallet or SDK bypasses them. They guard against accidents, double submits and drain loops on this page, not against a determined sender. The network level protection stays the predicates: no early claim, no early reclaim.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="threat-model">
+    <div class="panel-head">
+      <p class="kicker">Formal threat model</p>
+      <h2>Assets, actors, invariants, residual risk.</h2>
+      <p>Scope: static browser app, native XLM, classic claimable balance, Stellar testnet only. No server, no database, no custody, no Soroban contract, no SAC, no USDC, no mainnet. The recovery demo above shows user facing failures. This model names adversaries and states plainly what they can and cannot do.</p>
+    </div>
+    <div id="threatModelOut" aria-live="polite">
+      <div class="scope-grid">
+        <div><strong>Assets</strong><span>Orbit amount, claim link and note key, sender and fresh receiver secrets, note plaintext, receiver funding and entry reserve, and the claim window itself between release and expiry.</span></div>
+        <div><strong>Actors</strong><span>Sender, receiver, link thief, malicious or compromised website, script, wallet prompt or Horizon endpoint, a future relayer or sponsor, and any network observer who sees public chain data.</span></div>
+        <div><strong>Trust boundaries</strong><span>Browser device holds secrets and signing. URL fragment carries the claim secret and is not sent to servers, but chat apps and screenshots can copy it. Static host code, Horizon endpoint, and the Stellar ledger each carry a different trust load, named in full below.</span></div>
+      </div>
+      <div class="card demo-card">
+        <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Invariants</h3><span class="chip violet">Enforced or stated</span></div>
+        <ul class="spec-list">
+          <li>I1 No early claim, and I2 no early reclaim. Both predicates are enforced by Stellar and proved by op_cannot_claim rejections.</li>
+          <li>I3 At most one terminal landing. First successful claim or reclaim deletes the balance.</li>
+          <li>I4 Refund only to the sender, only at or after expiry, only when the sender signs. No automatic refund.</li>
+          <li>I5 No custody. OrbitSend holds no money, keys or note plaintext on any server, because there is no server.</li>
+          <li>I6 Note confidentiality is conditional. Amount, addresses and times stay public. Sealed means time locked, not hidden.</li>
+        </ul>
+      </div>
+      <div class="card demo-card">
+        <div class="card-top"><h3>Threat table</h3><span class="chip">Residual risk stated</span></div>
+        <p class="note">Highest residual risks: a leaked claim link is cash and first claim wins. A sender who kept the link can claim their own orbit after release in link mode. A fake site or compromised device sits outside this code. Lost keys have no reset. Full table with mitigation and residual risk for each threat loads from the tested model in core.js.</p>
+        <div class="threat-table" id="threatTable"></div>
+      </div>
+      <div class="honest">
+        <h3>Non goals</h3>
+        <ul>
+          <li>Hiding amount, addresses or timing from the public ledger.</li>
+          <li>Verifying identity, work delivery or any off chain fact. This is not escrow and not a will.</li>
+          <li>Recovering a lost link, wallet or private key.</li>
+          <li>Guaranteeing a relayer, sponsor, calendar provider or Horizon endpoint stays available.</li>
+          <li>Mainnet safety, USDC trustlines, anchor cash out or regulatory compliance in this testnet build.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="audit">
+    <div class="panel-head">
+      <p class="kicker">Audit readiness</p>
+      <h2>Ready to be audited is audit next release.</h2>
+      <p>Status: no external security audit has been done on this build, and it is not mainnet ready. This checklist separates what an auditor can verify today from what is still missing. Full scope, invariants, known limits and disclosure guidance are in SECURITY.md in the repository, and the formal threat model is in the section above.</p>
+    </div>
+    <div class="card demo-card" id="auditReadiness">
+      <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4"/></svg>Audit readiness checklist</h3><span class="chip">Not audited</span></div>
+      <div id="auditOut" aria-live="polite">
+        <ul class="spec-list">
+          <li>Done: pure core rules unit tested, including predicate boundaries and safeguard rejections. Run npm test.</li>
+          <li>Done: create, claim, reclaim and early rejection proved on Stellar testnet with hashes in Proof.</li>
+          <li>Done: formal threat model with assets, actors, invariants I1 to I7 and residual risk. <a href="#threat-model">Read the threat model</a>.</li>
+          <li>Done: crypto spec stated once in core.js, note encryption failure modes tested.</li>
+          <li>Done: fee and reserve economics documented with testnet labels, anti-drain caps in core.</li>
+          <li>Partial: vendored dependencies pinned with licence files, but no software bill of materials or update process yet.</li>
+          <li>Not done: Judge mode and Freighter path re-verified live in a browser after the latest changes. Demo wallet is the verified route.</li>
+          <li>Not done: content security policy and security headers on the static host.</li>
+          <li>Not done: monitored vulnerability disclosure contact. Placeholder only, see below.</li>
+          <li>Not done: external audit, mainnet review, USDC trustline and sponsored reserve proof. Required before any mainnet claim.</li>
+        </ul>
+        <div class="scope-grid">
+          <div><strong>Invariants</strong><span>I1 no early claim. I2 no early reclaim. I3 at most one terminal landing. I4 refund only to sender, only after expiry, only when sender signs. I5 no custody. I6 note confidentiality conditional, amounts and times public. I7 client side caps hold on this page and are bypassable outside it.</span></div>
+          <div><strong>Known limits</strong><span>Bearer claim link, first claim wins. Lost link or keys, no reset. Testnet native XLM only: no USDC, SAC, Soroban, mainnet, sponsored reserves, fee bump or hosted relayer. Claim is not gasless. Time lock enforces dates only, not work delivery or identity.</span></div>
+          <div><strong>Disclosure contact</strong><span>No monitored security disclosure contact exists yet. This placeholder is deliberate. Do not send secrets, claim links or private keys to any address claiming to be OrbitSend support. A real monitored contact must be published here and in SECURITY.md before any mainnet launch.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="panel" id="super-tools">
+    <div class="panel-head">
+      <p class="kicker">New in this build</p>
+      <h2>Plan tranches, batches and the claim day.</h2>
+      <p>Three planning tools beside the PIN claim flow. They plan only. Nothing here sends, claims or moves money, and testnet proof above stays the proof. PIN protected claim remains the default, with the PIN sent separately, never with the link.</p>
+    </div>
+    <div class="super-grid">
+      <article class="card super-card">
+        <div class="card-top"><h3>Tranche splitter</h3><span class="chip">Plan only</span></div>
+        <p class="note">One amount becomes separate orbits on a schedule, for vesting or milestone payouts. Each tranche opens and expires on its own, so one missed claim never blocks the rest. Reserve lock per tranche is stated, because splitting is not free.</p>
+        <label>Total, XLM<input id="super-tranche-total" type="number" value="100" min="1" step="0.5"></label>
+        <div class="row fields">
+          <label>Tranches<input id="super-tranche-count" type="number" value="4" min="1" max="52"></label>
+          <label>Every, days<input id="super-tranche-interval" type="number" value="30" min="0"></label>
+        </div>
+        <div class="row fields">
+          <label>First opens<input id="super-tranche-open" type="date" value="2027-01-15"></label>
+          <label>Claim window, days<input id="super-tranche-window" type="number" value="14" min="1"></label>
+        </div>
+        <button class="btn primary" id="super-tranche-run" type="button">Build the schedule</button>
+        <pre class="super-out" id="super-tranche-out" aria-live="polite">100 XLM over 4 tranches, stroop exact.</pre>
+      </article>
+      <article class="card super-card">
+        <div class="card-top"><h3>Batch orbit planner</h3><span class="chip">Plan only</span></div>
+        <p class="note">Prizes, payroll or school fees, checked row by row before anything is sent. Bad dates, duplicates and over cap rows are named by line. Each valid row would get its own PIN protected link.</p>
+        <label>Rows: name, amount XLM, opens, expires
+          <textarea id="super-batch-csv" rows="5">Mama in Ibadan, 25, 2027-01-10, 2027-02-10
+Tunde school fees, 40, 2027-01-12, 2027-02-12
+Prize winner, 15, 2027-01-10, 2027-01-01</textarea>
+        </label>
+        <button class="btn primary" id="super-batch-run" type="button">Check the batch</button>
+        <pre class="super-out" id="super-batch-out" aria-live="polite">The third sample row expires before it opens, so it is blocked.</pre>
+      </article>
+      <article class="card super-card">
+        <div class="card-top"><h3>Receiver readiness card</h3><span class="chip">No secrets asked</span></div>
+        <p class="note">The claim day is where receivers fail: wrong day, lost PIN, no plan for expiry. This card states the phase and the next action in your timezone. It never asks for the claim link or the PIN.</p>
+        <div class="row fields">
+          <label>Opens<input id="super-ready-open" type="datetime-local" value="2027-01-10T09:00"></label>
+          <label>Expires<input id="super-ready-expiry" type="datetime-local" value="2027-02-10T09:00"></label>
+        </div>
+        <label>Protection
+          <select id="super-ready-mode"><option value="pin" selected>PIN protected link, recommended</option><option value="address">Wallet address mode</option><option value="link">Plain link only, bearer cash</option></select>
+        </label>
+        <button class="btn primary" id="super-ready-run" type="button">Show my next step</button>
+        <pre class="super-out" id="super-ready-out" aria-live="polite">Sealed, open or expired, with what to have ready.</pre>
+      </article>
+      <article class="card super-card super-shot">
+        <div class="card-top"><h3>PIN claim, as shipped</h3><span class="chip">Real screenshot</span></div>
+        <p class="note">Real screenshot from this build on a 390px phone. Link alone is useless, PIN travels separately, and the bearer warning stays in plain sight.</p>
+        <img src="screenshots/mobile-390-pin-claim.png" alt="OrbitSend PIN protected claim screen on mobile, real screenshot from this build" loading="lazy" width="390" height="844">
+      </article>
+    </div>
+  </section>
+
+
+
+  <section class="panel" id="cycle-tools">
+    <div class="panel-head">
+      <p class="kicker">Super feature cycle</p>
+      <h2>No orbit gets forgotten.</h2>
+      <p>Claim links elsewhere expire quietly. OrbitSend sorts every orbit by what needs a human next and states the full reserve lock before a batch is sent. Sample rows only. Nothing here signs, claims or reclaims, and testnet labels stay.</p>
+    </div>
+    <div class="cycle-grid">
+      <article class="cycle-card">
+        <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/><circle cx="16.5" cy="15.5" r="1.4" fill="currentColor"/></svg></span>
+        <h3>Reclaim radar</h3>
+        <p>Expired, expiring, claimable, sealed and claimed, sorted by urgency with the next human action named.</p>
+        <label>Rows: name, amount XLM, opens, expires, claimed yes or no
+          <textarea id="cycle-radar-rows" rows="5">School fees, 40, 2026-12-01, 2026-12-20, no
+Prize, 15, 2026-12-20, 2026-12-25, no
+Rent help, 80, 2027-01-10, 2027-02-10, no
+Old gift, 10, 2026-11-01, 2026-12-01, yes</textarea>
+        </label>
+        <button class="cycle-btn" type="button" id="cycle-radar-run">Scan my orbits</button>
+        <pre class="cycle-out" id="cycle-radar-out" aria-live="polite">Sample rows dated around 23 Dec 2026. Edit them and scan again.</pre>
+      </article>
+      <article class="cycle-card">
+        <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/></svg></span>
+        <h3>Reserve and fee planner</h3>
+        <p>Every orbit locks a reserve per claimant. See the full lock and the base fee floor in stroops before you commit.</p>
+        <label>Orbits<input id="cycle-fee-count" type="number" value="25" min="1" max="500"></label>
+        <label>Amount each, XLM<input id="cycle-fee-amount" type="number" value="20" min="0.1" step="0.5"></label>
+        <label>Claimants per entry<input id="cycle-fee-claimants" type="number" value="2" min="1" max="10"></label>
+        <button class="cycle-btn" type="button" id="cycle-fee-run">State the full lock</button>
+        <pre class="cycle-out" id="cycle-fee-out" aria-live="polite">Testnet maths. Reserves return as orbits are claimed or reclaimed.</pre>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel proof-functionality" id="proof-of-functionality" aria-labelledby="proof-functionality-heading">
+    <div class="panel-head">
+      <p class="kicker">Portfolio review</p>
+      <h2 id="proof-functionality-heading">Proof of Functionality</h2>
+      <p>For a reviewer reading cold. Each claim sits in one state only. Testnet proof is real proof of the lifecycle. It is not proof of a mainnet product.</p>
+    </div>
+    <div class="pf-state-grid">
+      <article class="card pf-state pf-state-real">
+        <h3>Actually implemented and tested</h3>
+        <ul>
+          <li>Real Stellar testnet claimable balance lifecycle, with hashes in Proof above: create, early claim rejected by the network, early reclaim rejected, claim after release with the link key retired, and an unclaimed orbit reclaimed after expiry.</li>
+          <li>PIN protected claim is the default in link mode. The claim secret is encrypted under the PIN, the link alone is useless, and the PIN travels separately, never with the link.</li>
+          <li>The private note is encrypted on the sender device with AES-GCM. The key stays in the link fragment and only a hash commitment goes on chain as the memo.</li>
+          <li>Reclaim radar sorts sample orbits by urgency and the reserve planner states the full reserve lock and base fee floor in stroops. Both plan only and sign nothing.</li>
+          <li>Reclaim is manual. After expiry the sender must sign the reclaim. Until then the amount stays in the claimable balance.</li>
+        </ul>
+      </article>
+      <article class="card pf-state pf-state-sample">
+        <h3>In this build</h3>
+        <ul>
+          <li>The demo wallet is funded by Friendbot and the XLM is testnet play money. Judge mode runs the same lifecycle on a short lock so a reviewer can watch it.</li>
+          <li>The tranche, batch and readiness planners use sample inputs and plan only. Nothing in them sends, claims or moves money.</li>
+          <li>The local PIN, crypto and ECDH proof buttons encrypt sample values on this device. They prove the local crypto step, not a transfer.</li>
+          <li>The Freighter route is implemented against the extension API but was on the roadmap tested in this sandbox. The demo wallet is the verified route.</li>
+        </ul>
+      </article>
+      <article class="card pf-state pf-state-notyet">
+        <h3>Roadmap</h3>
+        <ul>
+          <li>No mainnet, no real money, and no USDC, SAC or Soroban contract. Native XLM on testnet is the whole claim.</li>
+          <li>Receiver funding and reserves work exactly as the review box states. Gasless claim, hosted relayer and fee bump path are the mainnet roadmap.</li>
+          <li>No automatic reclaim and no sent unlock notification. If the sender wallet is lost, nobody can reclaim as the sender.</li>
+          <li>No external audit and no monitored security disclosure contact yet. Both are required before any mainnet claim.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="note">What would move a line up: a sponsored reserve transaction hash with the Horizon record to match, a mainnet review, and an external audit. That proof moves each line into the shipped column.</p>
+  </section>
+
+  <section class="panel" id="docs">
+    <div class="panel-head">
+      <p class="kicker">Developer docs</p>
+      <h2>Architecture judges can inspect.</h2>
+      <p>Static browser app, vendored Stellar SDK, Horizon testnet only. Core rules in core.js are pure and unit tested. The repository README maps every feature to the research questions and documents the lifecycle, memo hashing, wallet rotation, testnet run and mainnet requirements.</p>
+    </div>
+    <div class="steps">
+      <article><span>1</span><h3>Lifecycle</h3><p>CREATE, SEALED, RELEASED, CLAIMED. Or CREATE, SEALED, EXPIRED, RECLAIMED. Predicates: receiver AND(NOT(before release), before expiry), sender NOT(before expiry).</p></article>
+      <article><span>2</span><h3>Repeat the proof</h3><p>npm run demo:testnet creates an orbit, proves early reclaim is rejected, claims as receiver, prints hashes. Judge mode does the sealed version live in the browser.</p></article>
+      <article><span>3</span><h3>Mainnet path</h3><p>Sponsored reserves so a sponsor covers account and entry reserves instead of 2 XLM gift funding (mainnet roadmap), a flat fee only after claim completion is validated, USDC trustlines, anchor cash out, recipient bound claim authorization, passkey smart accounts. Claimable balances stay the core, no Soroban contract needed for v1.</p></article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <img src="logo.svg" alt="" width="26" height="26">
+  <p>OrbitSend for Stellar Hacks: Full Orbit. Send money today. It opens when the moment comes.</p>
+  <a href="https://developers.stellar.org/docs/build/guides/transactions/claimable-balances" target="_blank" rel="noopener">Stellar claimable balances docs</a>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/stellar-sdk.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="core.js?v=original1"></script>
+<script src="app.js?v=original1"></script>
+<script src="super.js?v=original1"></script>
+<script>
+(function(){function v(id){return document.getElementById(id).value;}
+var b=document.getElementById("cycle-radar-run");if(b)b.addEventListener("click",function(){var rows=v("cycle-radar-rows").split(/\n/).filter(Boolean).map(function(l){var p=l.split(",").map(function(x){return x.trim();});return{name:p[0],amount:Number(p[1]),opensAt:p[2],expiresAt:p[3],claimed:/^(yes|y|true)$/i.test(p[4]||"")};});var r=window.OrbitSuper.reclaimRadar(rows,"2026-12-23T12:00:00Z");document.getElementById("cycle-radar-out").textContent=r.orbits.map(function(o){return o.name+": "+o.state+" ("+o.amountXlm+" XLM). "+o.action;}).join("\n")+"\nNeeds a human now: "+r.needsHumanNow+"\n"+r.note;});
+var c=document.getElementById("cycle-fee-run");if(c)c.addEventListener("click",function(){var r=window.OrbitSuper.reserveFeePlan({count:v("cycle-fee-count"),amountEach:v("cycle-fee-amount"),claimantsPerEntry:v("cycle-fee-claimants")});document.getElementById("cycle-fee-out").textContent=r.ok?("Total sent: "+r.totalSentXlm+" XLM\nReserve locked: "+r.reserveLockedXlm+" XLM ("+r.reservePerEntryXlm+" per orbit)\nBase fee floor: "+r.baseFeeFloorStroops+" stroops ("+r.baseFeeFloorXlm+" XLM)\n"+r.note):r.errors.join("\n");});})();
+</script>
+<script src="menu-close-fix.js?v=menuclose1" defer></script>
+</body>
+</html>

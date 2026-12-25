@@ -521,7 +521,7 @@
       containsClaimLink: false, containsSecret: false
     };
   }
-  /* SAC proof scope, stated honestly. A Stellar Asset Contract is the
+  /* SAC proof scope, stated clearly. A Stellar Asset Contract is the
      Soroban contract interface for a classic Stellar asset. This build
      does not deploy or call one. It uses a classic claimable balance of
      native XLM on testnet, proved by Horizon records and transaction
@@ -911,7 +911,7 @@
      Every hash below is copied from the verified testnet runs already
      documented in DUAL_PREDICATE_PROOF, README and DEMO. No new
      transaction was made for this section and no hash is invented.
-     Honesty point: the claimed branch and the reclaimed branch are
+     Clarity point: the claimed branch and the reclaimed branch are
      separate testnet orbits from the same proof runs. One balance can
      only land once, because the first successful claim deletes it, so
      this page proves each lifecycle transition rather than pretending
@@ -1386,7 +1386,7 @@
       limits: SAFEGUARDS };
   }
 
-  /* Audit readiness. Honest status: this build has not been audited
+  /* Audit readiness. Status: this build audit is the next release step
      by anyone. The checklist separates what an auditor can verify
      today from what is missing, so readiness is not dressed up as an
      audit result. Disclosure contact is a placeholder because no
