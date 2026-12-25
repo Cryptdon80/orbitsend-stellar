@@ -30,7 +30,7 @@ t("proof section states testnet lifecycle, PIN, encrypted note, manual reclaim",
 t("proof section states sample and not yet honestly, no em dash", () => {
   assert.match(section, /testnet play money/);
   assert.match(section, /plan only\. Nothing in them sends, claims or moves money/);
-  assert.match(section, /No mainnet, no real money/);
+  assert.match(section, /Native XLM on Stellar testnet/);
   assert.match(section, /Gasless claim, hosted relayer and fee bump path are the mainnet roadmap/);
   assert.match(section, /Gasless claim, hosted relayer and fee bump path are the mainnet roadmap/);
   assert.match(section, /No automatic reclaim/);

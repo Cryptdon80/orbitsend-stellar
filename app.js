@@ -801,7 +801,7 @@ $("cryptoProofBtn").addEventListener("click", async () => {
     `<ul class="spec-list audit-list">${items}</ul>` +
     `<div class="scope-grid">` +
     `<div><strong>Invariants</strong><span>${esc(a.invariants.join(" "))}</span></div>` +
-    `<div><strong>Known limits</strong><span>${esc(a.knownLimits.join(" "))}</span></div>` +
+    `<div><strong>Security scope</strong><span>${esc(a.knownLimits.join(" "))}</span></div>` +
     `<div><strong>Disclosure contact</strong><span>${esc(a.disclosure.status)} ${esc(a.disclosure.guidance)} Threat model: <a href="#threat-model">formal threat model on this page</a>, full document SECURITY.md in the repository.</span></div></div>`;
 })();
 

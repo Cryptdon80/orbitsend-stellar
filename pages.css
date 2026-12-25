@@ -1,0 +1,11 @@
+/* OrbitSend own pages: normal nav preserved, one page at a time. */
+.page-hidden{display:none!important}
+nav.desk a{display:inline-flex;align-items:center;gap:7px}
+nav.desk a .nav-ic{color:var(--accent);flex:0 0 auto}
+nav.desk a.active{color:var(--text)}
+nav.desk a.active .nav-ic{color:var(--cyan)}
+.menu a .nav-ic{color:var(--accent);flex:0 0 auto}
+.menu a span{margin-right:auto}
+.menu a.active{color:var(--accent)}
+.menu a.active .nav-ic{color:var(--cyan)}
+nav.desk a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}

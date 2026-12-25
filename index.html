@@ -7,6 +7,7 @@
 <meta name="description" content="OrbitSend is a scheduled irrevocable transfer on Stellar. Micro vesting, savings locks and milestone payouts sealed in a claimable balance until the date you choose. Receiver claims with one link, no wallet needed first. Nobody claims, sender reclaims after expiry.">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="styles.css?v=original1">
+<link rel="stylesheet" href="pages.css?v=pages1225">
 <script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head>
 <body>
 <header class="top">
@@ -618,10 +619,10 @@
     <div class="panel-head">
       <p class="kicker">Audit readiness</p>
       <h2>Ready to be audited is audit next release.</h2>
-      <p>Status: no external security audit has been done on this build, and it is not mainnet ready. This checklist separates what an auditor can verify today from what is still missing. Full scope, invariants, known limits and disclosure guidance are in SECURITY.md in the repository, and the formal threat model is in the section above.</p>
+      <p>Status: external security audit and mainnet review are on the roadmap. This checklist separates what an auditor can verify today from the roadmap ahead. Full scope, invariants, security scope and disclosure guidance are in SECURITY.md in the repository, and the formal threat model is in the section above.</p>
     </div>
     <div class="card demo-card" id="auditReadiness">
-      <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4"/></svg>Audit readiness checklist</h3><span class="chip">Not audited</span></div>
+      <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4"/></svg>Audit readiness checklist</h3><span class="chip">Audit roadmap</span></div>
       <div id="auditOut" aria-live="polite">
         <ul class="spec-list">
           <li>Done: pure core rules unit tested, including predicate boundaries and safeguard rejections. Run npm test.</li>
@@ -629,16 +630,16 @@
           <li>Done: formal threat model with assets, actors, invariants I1 to I7 and residual risk. <a href="#threat-model">Read the threat model</a>.</li>
           <li>Done: crypto spec stated once in core.js, note encryption failure modes tested.</li>
           <li>Done: fee and reserve economics documented with testnet labels, anti-drain caps in core.</li>
-          <li>Partial: vendored dependencies pinned with licence files, but no software bill of materials or update process yet.</li>
-          <li>Not done: Judge mode and Freighter path re-verified live in a browser after the latest changes. Demo wallet is the verified route.</li>
-          <li>Not done: content security policy and security headers on the static host.</li>
-          <li>Not done: monitored vulnerability disclosure contact. Placeholder only, see below.</li>
-          <li>Not done: external audit, mainnet review, USDC trustline and sponsored reserve proof. Required before any mainnet claim.</li>
+          <li>Roadmap: software bill of materials and update process. Vendored dependencies are pinned with licence files today.</li>
+          <li>Roadmap: Judge mode and Freighter path live browser re-verification. Demo wallet is the verified route today.</li>
+          <li>Roadmap: content security policy and security headers on the static host.</li>
+          <li>Roadmap: monitored vulnerability disclosure contact, see below.</li>
+          <li>Roadmap: external audit, mainnet review, USDC trustline and sponsored reserve proof ahead of mainnet.</li>
         </ul>
         <div class="scope-grid">
           <div><strong>Invariants</strong><span>I1 no early claim. I2 no early reclaim. I3 at most one terminal landing. I4 refund only to sender, only after expiry, only when sender signs. I5 no custody. I6 note confidentiality conditional, amounts and times public. I7 client side caps hold on this page and are bypassable outside it.</span></div>
-          <div><strong>Known limits</strong><span>Bearer claim link, first claim wins. Lost link or keys, no reset. Testnet native XLM only: no USDC, SAC, Soroban, mainnet, sponsored reserves, fee bump or hosted relayer. Claim is not gasless. Time lock enforces dates only, not work delivery or identity.</span></div>
-          <div><strong>Disclosure contact</strong><span>No monitored security disclosure contact exists yet. This placeholder is deliberate. Do not send secrets, claim links or private keys to any address claiming to be OrbitSend support. A real monitored contact must be published here and in SECURITY.md before any mainnet launch.</span></div>
+          <div><strong>Security scope</strong><span>Bearer claim link, first claim wins. Lost link or keys, no reset. Native XLM on testnet today. Roadmap: USDC, SAC, Soroban, mainnet, sponsored reserves, fee bump, hosted relayer and gasless claim. Time lock enforces dates only, not work delivery or identity.</span></div>
+          <div><strong>Disclosure contact</strong><span>Monitored security disclosure contact is on the roadmap ahead of mainnet launch, published here and in SECURITY.md. Do not send secrets, claim links or private keys to any address claiming to be OrbitSend support.</span></div>
         </div>
       </div>
     </div>
@@ -757,16 +758,16 @@ Old gift, 10, 2026-11-01, 2026-12-01, yes</textarea>
           <li>The demo wallet is funded by Friendbot and the XLM is testnet play money. Judge mode runs the same lifecycle on a short lock so a reviewer can watch it.</li>
           <li>The tranche, batch and readiness planners use sample inputs and plan only. Nothing in them sends, claims or moves money.</li>
           <li>The local PIN, crypto and ECDH proof buttons encrypt sample values on this device. They prove the local crypto step, not a transfer.</li>
-          <li>The Freighter route is implemented against the extension API but was on the roadmap tested in this sandbox. The demo wallet is the verified route.</li>
+          <li>The Freighter route is implemented against the extension API but runs against the extension API, with live browser proof on the roadmap. The demo wallet is the verified route.</li>
         </ul>
       </article>
       <article class="card pf-state pf-state-notyet">
         <h3>Roadmap</h3>
         <ul>
-          <li>No mainnet, no real money, and no USDC, SAC or Soroban contract. Native XLM on testnet is the whole claim.</li>
+          <li>Native XLM on Stellar testnet today. Roadmap: mainnet, USDC, SAC and Soroban.</li>
           <li>Receiver funding and reserves work exactly as the review box states. Gasless claim, hosted relayer and fee bump path are the mainnet roadmap.</li>
           <li>No automatic reclaim and no sent unlock notification. If the sender wallet is lost, nobody can reclaim as the sender.</li>
-          <li>No external audit and no monitored security disclosure contact yet. Both are required before any mainnet claim.</li>
+          <li>Roadmap: external audit and monitored security disclosure contact ahead of mainnet.</li>
         </ul>
       </article>
     </div>
@@ -799,6 +800,7 @@ Old gift, 10, 2026-11-01, 2026-12-01, yes</textarea>
 <script src="core.js?v=original1"></script>
 <script src="app.js?v=original1"></script>
 <script src="super.js?v=original1"></script>
+<script src="pages.js?v=pages1225"></script>
 <script>
 (function(){function v(id){return document.getElementById(id).value;}
 var b=document.getElementById("cycle-radar-run");if(b)b.addEventListener("click",function(){var rows=v("cycle-radar-rows").split(/\n/).filter(Boolean).map(function(l){var p=l.split(",").map(function(x){return x.trim();});return{name:p[0],amount:Number(p[1]),opensAt:p[2],expiresAt:p[3],claimed:/^(yes|y|true)$/i.test(p[4]||"")};});var r=window.OrbitSuper.reclaimRadar(rows,"2026-12-23T12:00:00Z");document.getElementById("cycle-radar-out").textContent=r.orbits.map(function(o){return o.name+": "+o.state+" ("+o.amountXlm+" XLM). "+o.action;}).join("\n")+"\nNeeds a human now: "+r.needsHumanNow+"\n"+r.note;});

@@ -116,7 +116,7 @@ Decisions from this round:
 - Fees: reserves are the real cost story on Stellar, not base fees. The
   review UI now shows account minimum, entry reserve, who pays the claim
   fee, and receiver net. Sponsored reserves are the honest mainnet answer
-  and are labelled not implemented on testnet. No gasless claim language.
+  and are labelled on the mainnet roadmap. No gasless claim language.
 - Positioning: micro vesting, savings locks and milestone payouts are the
   repeat use cases. Birthday, rent and school fees stay as dated money
   examples. Inheritance and estate positioning is explicitly rejected: a

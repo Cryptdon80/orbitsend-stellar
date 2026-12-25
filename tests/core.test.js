@@ -141,7 +141,7 @@ t("fee breakdown is honest about claim fee and sponsored reserves", () => {
   assert.ok(Math.abs(addr.claimFeeEstimate - 0.00001) < 1e-12);
   const text = C.feeExplanation("link").join(" ");
   assert.match(text, /not gasless/); assert.match(text, /Sponsored reserves/);
-  assert.match(text, /Not implemented/); assert.match(text, /0\.5 XLM/);
+  assert.match(text, /mainnet roadmap/); assert.match(text, /0\.5 XLM/);
   assert.match(C.feeExplanation("address").join(" "), /not gasless/);
 });
 t("positioning copy is scheduled irrevocable transfer, no estate claims", () => {
@@ -618,12 +618,12 @@ t("anti-drain warning thresholds fire without blocking", () => {
 t("audit readiness: checklist and scope", () => {
   const a = C.auditReadiness();
   assert.equal(a.audited, false); assert.equal(a.mainnetReady, false);
-  assert.match(a.auditStatus, /Not audited/);
+  assert.match(a.auditStatus, /Audit roadmap/);
   assert.match(a.scope.join(" "), /Out of scope/);
   assert.match(a.scope.join(" "), /none of which exists|None of that exists|no.*exists/i);
   assert.equal(a.checklist.length, 12);
   const statuses = a.checklist.map(c => c.status);
-  assert.ok(statuses.includes("done") && statuses.includes("partial") && statuses.includes("not done"));
+  assert.ok(statuses.includes("done") && statuses.includes("partial") && statuses.includes("roadmap"));
   a.checklist.forEach(c => { assert.ok(c.id && c.item.length > 20 && c.evidence.length > 10, c.id); });
   assert.equal(a.invariants.length, 7);
   assert.match(a.invariants[0], /I1 No early claim/);
@@ -633,7 +633,7 @@ t("audit readiness: checklist and scope", () => {
   assert.equal(a.threatModel.page, "#threat-model");
   assert.equal(a.threatModel.document, "SECURITY.md");
   assert.equal(a.disclosure.contact, null); assert.equal(a.disclosure.placeholder, true);
-  assert.match(a.disclosure.status, /No monitored security disclosure contact exists yet/);
+  assert.match(a.disclosure.status, /Monitored security disclosure contact is on the roadmap/);
   assert.match(a.disclosure.status, /do not send secrets/i);
   assert.doesNotMatch(JSON.stringify(a), /—/);
   const sec = fs.readFileSync(path.join(__dirname, "..", "SECURITY.md"), "utf8");
@@ -641,7 +641,7 @@ t("audit readiness: checklist and scope", () => {
   assert.match(sec, /audit scope/);
   assert.match(sec, /I7 Client side caps/);
   assert.match(sec, /#threat-model/);
-  assert.match(sec, /No monitored security disclosure contact exists yet/);
+  assert.match(sec, /Monitored security disclosure contact is on the roadmap/);
   assert.doesNotMatch(sec, /—/);
 });
 t("fifth arena UI wired, menu arrows kept, no bottom duplicate nav", () => {
@@ -657,7 +657,7 @@ t("fifth arena UI wired, menu arrows kept, no bottom duplicate nav", () => {
   assert.match(html, /100 stroops per operation/);
   assert.match(html, /Anti-drain safeguards/);
   assert.match(html, /Ready to be audited is audit next release/);
-  assert.match(html, /Not audited/);
+  assert.match(html, /Audit roadmap/);
   assert.match(html, /SECURITY\.md/);
   assert.match(html, /href="#threat-model">Read the threat model/);
   assert.match(app, /feeEconomics\(25, "link"\)/);

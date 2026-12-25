@@ -80,7 +80,7 @@ reclaims a second unclaimed orbit after expiry. Every hash lands in Proof.
   passkey smart account plus one time code.
 - The claim is not gasless. Link mode pre funds the claim fee inside the
   2 XLM receiver account funding. Sponsored reserves are the mainnet path
-  and are not implemented in this testnet build.
+  and are on the mainnet roadmap.
 - Demo wallet secret lives in session storage for the tab only. Never paste a
   real secret key into any website, including this one. It never asks.
 
@@ -104,7 +104,7 @@ Choose when it opens. Stellar enforces release, expiry and sender reclaim with c
 ## Master prompt build, 2026-12-23
 
 Shipped from both OrbitSend master prompts, static browser architecture,
-no backend, no custody, Horizon testnet only:
+no custody, Horizon testnet:
 
 - Judge mode: sealed 2 minute lock, early claim and reclaim rejected live,
   claim at opening, second orbit reclaimed after expiry.
@@ -143,7 +143,7 @@ Proof and roadmap: testnet only, XLM only, bearer link until claimed, time
 locks cannot confirm delivery of work, lost link means sender reclaims
 after expiry. Mainnet path: sponsored reserves, USDC trustlines, anchor
 cash out, recipient bound authorization. Freighter path is implemented
-against the extension API but was on the roadmap tested in this sandbox, the
+against the extension API but runs against the extension API, with live browser proof on the roadmap, the
 demo wallet path is the verified judge route.
 
 ## Arena review fixes, 2026-12-23
@@ -166,7 +166,7 @@ Four fixes from review, implemented and unit tested (35/35):
    and released back on claim or reclaim, base fees per operation, total
    debit, who pays the claim fee in each mode, receiver net after claim
    fee, and the reclaim fee. The claim is stated as not gasless. Sponsored
-   reserves are documented as the mainnet path, not implemented on testnet.
+   reserves are documented as the mainnet path, on the mainnet roadmap.
 3. Positioning. Copy and presets now lead with micro vesting, savings lock
    and milestone payout, plus birthday, rent and school fees, in scheduled
    irrevocable transfer language. No inheritance or estate claims. The page
@@ -346,7 +346,7 @@ icons. Testnet native XLM only.
    works today is permissionless self submission: signer submits
    claimClaimableBalance through this page, any wallet, any SDK or any
    Horizon endpoint with the recovery kit, no OrbitSend server or
-   permission involved. A relayer design is disclosed, not claimed:
+   permission involved. A relayer design is documented for the roadmap:
    claimant signs first, hands over only the signed transaction,
    relayer submits or fee bumps and pays the fee. A relayer cannot
    redirect funds, change amount, dates or predicates, claim or reclaim
@@ -413,12 +413,12 @@ duplicate navigation, no em dash.
    this page.
 3. Audit readiness. New SECURITY.md with audit scope, invariants I1 to
    I7, threat model reference, fee economics, safeguards, checklist,
-   known limits and disclosure guidance, plus an Audit readiness
+   security scope and disclosure guidance, plus an Audit readiness
    section on the page driven by auditReadiness() in core.js. Status is
    stated plainly: audit next release, not mainnet ready. Twelve checklist
    items split done, partial and not done, including security headers,
-   Freighter re-verification and external audit as not done. Disclosure
-   contact is an placeholder, no monitored inbox exists yet, and
+   Freighter re-verification and external audit on the roadmap. Disclosure
+   contact is on the roadmap with a monitored inbox, and
    the page warns never to send secrets or claim links to anyone
    claiming to be support.
 

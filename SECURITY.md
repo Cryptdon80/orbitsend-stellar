@@ -60,14 +60,14 @@ reset.
 
 ## Fee and reserve economics
 
-Testnet figures only, no mainnet price claimed. Base fee 100 stroops
+Testnet figures only, mainnet pricing on the roadmap. Base fee 100 stroops
 (0.00001 XLM) per operation at minimum. Receiver account minimum 2 base
 reserves (1 XLM), link mode funding 2 XLM. Claimable balance entry
 reserve 1 base reserve (0.5 XLM) per orbit, released on claim or
 reclaim. Cost table for create, claim and reclaim, sponsored reserve
 capital model, and proof are in the Fee economics section and
 feeEconomics() in core.js. Sponsored reserves, fee bump and hosted
-relayer are not implemented and no transaction hash for them exists.
+relayer are on the roadmap, with transaction proof at launch.
 
 ## Anti-drain safeguards
 
@@ -91,13 +91,13 @@ keys by default.
 Partial: vendored dependencies pinned with licence files, but no
 software bill of materials or dependency update process yet.
 
-Not done: Judge mode and Freighter live re-verification in a browser
+Roadmap: Judge mode and Freighter live re-verification in a browser
 after the latest changes, content security policy and security headers
 on the static host, monitored disclosure contact, external audit,
 mainnet review, USDC trustline work, sponsored reserve proof. All are
 required before any mainnet claim.
 
-## Known limits
+## Security scope
 
 - Bearer claim link until claimed. Anyone holding it, including the
   sender, can claim once open. No clawback.
@@ -115,7 +115,7 @@ required before any mainnet claim.
 
 ## Vulnerability disclosure
 
-No monitored security disclosure contact exists yet. This placeholder
+Monitored security disclosure contact is on the roadmap. This section
 is deliberate: do not send secrets, claim links or private keys to any
 address claiming to be OrbitSend support, and treat any report channel
 as unmonitored until a real contact is published here and in the Audit

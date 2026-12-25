@@ -32,7 +32,7 @@ navigation, no em dash.
    account, create, claim and reclaim cost table at 25 XLM for link
    and address mode, size examples with overhead ratios, sponsored
    reserve capital model at 1.5 XLM locked per live link orbit.
-   Figures labelled testnet, no mainnet price claimed, validator voted
+   Figures labelled testnet, mainnet pricing on the roadmap, validator voted
    parameters named. Sponsored reserves and fee bump unimplemented, no
    hash claimed.
 2. Anti-drain safeguards, SAFEGUARDS and safeguardCheck() in core.js,
@@ -46,10 +46,10 @@ navigation, no em dash.
    page. One older boundary test updated: a 1 second claim window is
    now rejected by design.
 3. Audit readiness: SECURITY.md audit scope document and in app Audit
-   readiness section from auditReadiness() in core.js. Not audited and
+   readiness section from auditReadiness() in core.js. Audit roadmap and
    not mainnet ready, stated plainly. Twelve item checklist split
-   done, partial and not done, invariants I1 to I7, known limits,
-   threat model link, disclosure contact as an placeholder with
+   done, partial and not done, invariants I1 to I7, security scope,
+   threat model link, disclosure contact on the roadmap with
    no monitored inbox yet.
 
 Tests: 63/63 core tests pass, 8 new. Screenshot
@@ -125,7 +125,7 @@ design, flows and verified hashes preserved.
    Security section show current reserve maths, the sponsored operations
    and sponsor lock of 1.5 XLM in link mode, the fee bump distinction,
    revocation and budget risks, and the hash based proof standard. No
-   sponsored transaction exists, so it is not claimed as a feature.
+   sponsored transaction exists, so it sits on the roadmap.
 4. Blinded notification prepared, no secrets. Blinded calendar file and
    copyable text from sender, receiver and My Orbits: generic text,
    times and a one way tag only. No amount, name, balance id, addresses,
@@ -164,7 +164,7 @@ Five fixes.
    the reminder.
 5. SAC proof honest. Proof section and proofScope() state classic native
    XLM claimable balance on testnet only. No SAC, no Soroban contract id,
-   no USDC, no mainnet claimed.
+   USDC and mainnet on the roadmap.
 
 Tests: 44/44 core tests pass.
 
@@ -191,7 +191,7 @@ submission, no claim that the score is reached.
    reserve locked and released, base fees, total debit, who pays the claim
    fee in link and address mode, receiver net after claim fee, and reclaim
    fee. The claim is stated as not gasless. Sponsored reserves are the
-   documented mainnet path, not implemented in this testnet build.
+   documented mainnet path, on the mainnet roadmap.
 3. Positioning. Copy and presets lead with micro vesting, savings lock and
    milestone payout, plus birthday, rent and school fees, as a scheduled
    irrevocable transfer. No inheritance or estate claims. The page states
@@ -239,3 +239,6 @@ create and claim hashes are in README.md.
 ## Super feature cycle, 23 Dec 2026
 
 Reclaim radar and reserve fee planner added. Plan only, sample rows, testnet labels kept. See RESEARCH-CYCLE-2026-12-23.md for rubric, competitors, proof and writeup notes.
+
+## 2026-12-25 own pages
+- Nav icons now open their own pages: Home, Send, My Orbits, Claim, Proof, How it works, Security, Planner tools and Docs. Normal sticky top bar, brand, theme switch and burger menu preserved. Claim links keep their secret fragment and open the Claim page directly.

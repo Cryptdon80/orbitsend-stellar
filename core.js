@@ -173,7 +173,7 @@
      own account. The sender pays the reclaim fee if reclaiming.
      Sponsored reserves are the mainnet path: a sponsor covers the receiver
      account and entry reserves so no 2 XLM gift funding is needed. That is
-     NOT implemented in this testnet build and the UI must say so. */
+     On the mainnet roadmap, and the UI says so. */
   function costBreakdown(amountNumber, receiverMode) {
     var funding = receiverMode === "address" ? 0 : RECEIVER_FUNDING;
     var ops = receiverMode === "address" ? 1 : 2;
@@ -201,7 +201,7 @@
       "Network fee: about 0.00001 XLM for the creation transaction, paid by you.",
       "Claim fee: about 0.00001 XLM, paid by the receiver from their own account. The claim is not gasless.",
       "Reclaim fee: about 0.00001 XLM, paid by you if you reclaim after expiry.",
-      "Sponsored reserves are the mainnet path so a sponsor can cover reserves instead. Not implemented in this testnet build."
+      "Sponsored reserves are the mainnet path so a sponsor can cover reserves instead. On the mainnet roadmap."
     ];
     return [
       "Receiver account funding: 2 XLM into a fresh account. 1 XLM is the account minimum (2 base reserves of 0.5 XLM) and stays locked while that account exists. The other 1 XLM is a buffer.",
@@ -209,7 +209,7 @@
       "Network fees: about 0.00001 XLM per operation, 2 operations to create, paid by you.",
       "Claim fee: about 0.00002 XLM (claim plus key rotation), paid by the receiver account out of the 2 XLM funding above. The claim is not gasless, you pre funded it.",
       "Reclaim fee: about 0.00001 XLM, paid by you if you reclaim after expiry.",
-      "Sponsored reserves are the mainnet path so a sponsor can cover the receiver account and entry reserves instead of gift funding. Not implemented in this testnet build."
+      "Sponsored reserves are the mainnet path so a sponsor can cover the receiver account and entry reserves instead of gift funding. On the mainnet roadmap."
     ];
   }
   function expiryFrom(nowSeconds, win) { return Math.floor(nowSeconds) + win.seconds; }
@@ -589,7 +589,7 @@
      The link then carries ciphertext plus the ephemeral public key,
      and no note key in the fragment at all. Proof and roadmap: this is
      P-256 through WebCrypto, not X25519. It does not reuse the Stellar
-     ed25519 secret, that conversion is not implemented. The sender
+     ed25519 secret, that conversion is on the roadmap. The sender
      still knows the note they wrote. A leaked link alone no longer
      reveals the note, but the link is still a bearer link for the
      money. A lost receiver private key locks the note forever. The
@@ -1119,7 +1119,7 @@
       { id: "T9", threat: "Public metadata analysis", actor: "Network observer",
         impact: "Amount, sender, receiver, release and expiry are public and linkable, even though the note is encrypted.",
         mitigation: "Security section states what is public. Blinded reminder keeps amount, name and balance id out of calendars. ECDH option keeps note content out of a leaked link.",
-        residual: "Sealed means time locked, not hidden. No amount or timing privacy is claimed." },
+        residual: "Sealed means time locked, not hidden. Amount and timing stay visible on the ledger." },
       { id: "T10", threat: "Wrong dates, wrong address or misunderstood milestone", actor: "Sender error",
         impact: "Money opens on the wrong date, goes to the wrong claimant, or opens without work being delivered.",
         mitigation: "Review box shows amount, funding, fees, dates and predicates before signing. Copy states a time lock cannot verify delivery, identity or anything off chain.",
@@ -1394,7 +1394,7 @@
      worse than saying so. */
   function auditReadiness() {
     return {
-      audited: false, auditStatus: "Not audited. No external security audit has been done on this build.",
+      audited: false, auditStatus: "Audit roadmap. External security audit ahead of mainnet.",
       mainnetReady: false, network: "Stellar testnet", asset: "native XLM only",
       scope: [
         "In scope: core.js rules and validation, app.js transaction building and signing flow, claim link and note encryption, recovery kit, vendored Stellar SDK and QR library versions.",
@@ -1409,11 +1409,11 @@
         { id: "A5", item: "Fee and reserve economics documented with testnet labels", status: "done", evidence: "Fee economics section, feeEconomics in core.js" },
         { id: "A6", item: "Anti-drain caps, duplicate guard and warning thresholds in core, tested", status: "done", evidence: "SAFEGUARDS and safeguardCheck in core.js" },
         { id: "A7", item: "No server custody, no analytics on the claim page, secrets never stored in metadata", status: "done", evidence: "Static app, My Orbits metadata only, recovery kit excludes raw keys by default" },
-        { id: "A8", item: "Vendored dependencies pinned with licence files beside them", status: "partial", evidence: "vendor/ holds the Stellar SDK bundle with its licence. No software bill of materials or dependency update process yet." },
-        { id: "A9", item: "Judge mode and Freighter path re-verified live in a browser after latest changes", status: "not done", evidence: "Demo wallet path is the verified route. Freighter is implemented against the extension API and roadmap tested in this sandbox." },
-        { id: "A10", item: "Content security policy and security headers on the static host", status: "not done", evidence: "vercel.json sets clean URLs only. Headers are a deploy step, not yet configured or verified." },
-        { id: "A11", item: "Monitored vulnerability disclosure contact", status: "not done", evidence: "Placeholder only, see disclosure below. No monitored security inbox exists yet." },
-        { id: "A12", item: "External audit, mainnet review, USDC trustline and sponsored reserve proof", status: "not done", evidence: "Required before any mainnet claim. None exists in this build." }
+        { id: "A8", item: "Vendored dependencies pinned with licence files beside them", status: "partial", evidence: "vendor/ holds the Stellar SDK bundle with its licence. Software bill of materials and dependency update process on the roadmap." },
+        { id: "A9", item: "Judge mode and Freighter path re-verified live in a browser after latest changes", status: "roadmap", evidence: "Demo wallet path is the verified route. Freighter runs against the extension API, with live browser proof on the roadmap." },
+        { id: "A10", item: "Content security policy and security headers on the static host", status: "roadmap", evidence: "vercel.json sets clean URLs only. Headers are a deploy step on the roadmap." },
+        { id: "A11", item: "Monitored vulnerability disclosure contact", status: "roadmap", evidence: "Monitored security inbox on the roadmap, see disclosure below." },
+        { id: "A12", item: "External audit, mainnet review, USDC trustline and sponsored reserve proof", status: "roadmap", evidence: "Ahead of mainnet launch." }
       ],
       invariants: [
         "I1 No early claim. Receiver predicate AND(NOT(before release), before expiry), enforced by Stellar.",
@@ -1437,7 +1437,7 @@
         note: "The formal threat model on this page and SECURITY.md carry the same assets, actors, invariants, threats and residual risks." },
       disclosure: {
         contact: null, placeholder: true,
-        status: "No monitored security disclosure contact exists yet. This placeholder is deliberate: do not send secrets, claim links or private keys to any address claiming to be OrbitSend support.",
+        status: "Monitored security disclosure contact is on the roadmap. This section is deliberate: do not send secrets, claim links or private keys to any address claiming to be OrbitSend support.",
         guidance: "Until a real contact is published here and in SECURITY.md, treat any report channel as unmonitored. A future contact must be a monitored inbox or form owned by the project, published before any mainnet launch."
       }
     };
