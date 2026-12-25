@@ -7,8 +7,8 @@
 <meta name="description" content="OrbitSend is a scheduled irrevocable transfer on Stellar. Micro vesting, savings locks and milestone payouts sealed in a claimable balance until the date you choose. Receiver claims with one link, no wallet needed first. Nobody claims, sender reclaims after expiry.">
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="styles.css?v=original1">
-<script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script><link rel="stylesheet" href="nav15.css"></head>
-<body data-nav="sidebar">
+<script>try{var t=localStorage.getItem("orbitsend-theme-v2");if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head>
+<body>
 <header class="top">
   <a class="brand" href="#top" aria-label="OrbitSend home">
     <img src="logo.svg" alt="" width="34" height="34">
@@ -805,5 +805,5 @@ var b=document.getElementById("cycle-radar-run");if(b)b.addEventListener("click"
 var c=document.getElementById("cycle-fee-run");if(c)c.addEventListener("click",function(){var r=window.OrbitSuper.reserveFeePlan({count:v("cycle-fee-count"),amountEach:v("cycle-fee-amount"),claimantsPerEntry:v("cycle-fee-claimants")});document.getElementById("cycle-fee-out").textContent=r.ok?("Total sent: "+r.totalSentXlm+" XLM\nReserve locked: "+r.reserveLockedXlm+" XLM ("+r.reservePerEntryXlm+" per orbit)\nBase fee floor: "+r.baseFeeFloorStroops+" stroops ("+r.baseFeeFloorXlm+" XLM)\n"+r.note):r.errors.join("\n");});})();
 </script>
 <script src="menu-close-fix.js?v=menuclose1" defer></script>
-<script src="nav15.js"></script></body>
+</body>
 </html>
