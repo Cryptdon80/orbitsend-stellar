@@ -1,0 +1,23 @@
+name: deploy fix1225
+on:
+  push:
+    paths: ["orbitsend-fix.zip"]
+permissions:
+  contents: write
+jobs:
+  deploy:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract
+        run: |
+          unzip -o orbitsend-fix.zip
+          rm orbitsend-fix.zip
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Deploy fix1225 extract overwrite" || echo "nothing"
+          git push
