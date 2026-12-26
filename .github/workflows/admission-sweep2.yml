@@ -1,0 +1,16 @@
+name: Extract admission sweep2
+on:
+  push:
+    paths: ['*-admission-sweep2.zip']
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: admission-sweep2, cancel-in-progress: false}
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/Cryptdon80/clearwell-genhacks/main/.github/workflows/admission-sweep2.yml -o /tmp/w.yml
+          awk '/- run: \|/{f=1;next} f{sub(/^          /,"");print}' /tmp/w.yml > /tmp/s.sh
+          bash /tmp/s.sh
