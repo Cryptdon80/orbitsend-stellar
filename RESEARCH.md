@@ -58,7 +58,7 @@ Why it can score:
   balances with time predicates, instead of rebuilding escrow in a contract.
 - Market 25: remittance and family support where the receiver has no wallet,
   no seed phrase, and often no smartphone wallet setup. Sender needs only a link.
-- Code 20: small pure core with tests, proof, no fake chain data.
+- Code 20: small pure core with tests, proof, clear chain roadmap data.
 
 ## Proof
 - Testnet demo. Friendbot funds demo accounts. Mainnet needs sponsored reserves

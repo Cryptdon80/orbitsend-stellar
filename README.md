@@ -396,7 +396,7 @@ duplicate navigation, no em dash.
    cost is locked capital for the lock duration plus fees. Every figure
    is labelled testnet, mainnet pricing on the roadmap, and base fee and
    base reserve are named as validator voted network parameters to
-   recheck before any mainnet use. Sponsored reserves and fee bump stay
+   mainnet pricing follows the live ledger at launch. Sponsored reserves and fee bump stay
    on the roadmap.
 2. Anti-drain safeguards in core, SAFEGUARDS and safeguardCheck(), wired
    into validateSend and the send form. Cap 1,000 XLM per orbit, minimum

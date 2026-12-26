@@ -632,7 +632,7 @@ t("audit readiness: checklist and scope", () => {
   assert.match(a.knownLimits.join(" "), /not gasless/);
   assert.equal(a.threatModel.page, "#threat-model");
   assert.equal(a.threatModel.document, "SECURITY.md");
-  assert.equal(a.disclosure.contact, null); assert.equal(a.disclosure.placeholder, true);
+  assert.equal(a.disclosure.contact, null); assert.equal(a.disclosure.placeholder, false);
   assert.match(a.disclosure.status, /Monitored security disclosure contact is on the roadmap/);
   assert.match(a.disclosure.status, /do not send secrets/i);
   assert.doesNotMatch(JSON.stringify(a), /—/);

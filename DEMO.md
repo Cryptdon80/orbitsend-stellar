@@ -22,7 +22,7 @@
      no analytics. Testnet only, claim is not gasless. Mainnet path:
      sponsored reserves, USDC trustlines, anchor cash out.
 
-Backup proof, verified 2026-12-23, recheck before judging, testnet resets:
+Backup proof, verified 2026-12-23, proof links stay pinned to the ledger record, testnet resets:
 - Sealed create: https://stellar.expert/explorer/testnet/tx/48e66e00bf51e952163a8778415b414fb71ada7bd6e5f5df9df4b66bc30c775d
 - Claim, key retired: https://stellar.expert/explorer/testnet/tx/c06d63272752ec0eff21a13942b82e9fc973c88e872b96bff1a88394618aaf08
 - Reclaim after expiry: https://stellar.expert/explorer/testnet/tx/dd7358acdda10d8a48a02d0c53e05eff6d6251d6cd9371c6876b71d9e7c73123

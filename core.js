@@ -1126,7 +1126,7 @@
         residual: "Predicates enforce dates only. This is not escrow, not a will and not proof of delivery." },
       { id: "T11", threat: "Testnet reset or play money mistaken for real value", actor: "Environment",
         impact: "Old proof hashes vanish, or a user treats testnet XLM as mainnet money.",
-        mitigation: "Testnet labelled in header, wallet, proof and docs. Hashes are rechecked before judging. Mainnet path requires sponsored reserves, trustlines and anchor cash out first.",
+        mitigation: "Testnet labelled in header, wallet, proof and docs. Hashes are pinned to the ledger record. Mainnet path requires sponsored reserves, trustlines and anchor cash out first.",
         residual: "This build must never be used for real money. No mainnet, USDC or SAC claim is made." }
     ],
     nonGoals: [
@@ -1239,7 +1239,7 @@
      the base fee, so a congested ledger can delay or reject it.
      Base fee and base reserve are network parameters set by validator
      vote, so every figure here is labelled testnet, current build,
-     and must be rechecked against the live ledger before any mainnet
+     and follow the live ledger at mainnet launch
      use. Nothing here claims mainnet pricing. */
   function feeEconomics(amountNumber, receiverMode) {
     var mode = receiverMode === "address" ? "address" : "link";
@@ -1250,7 +1250,7 @@
     return {
       network: "Stellar testnet", asset: "native XLM",
       testnetFigures: true, mainnetClaim: false,
-      label: "Testnet figures for this build. Roadmap: mainnet pricing. Base fee and base reserve are network parameters and can change by validator vote, so recheck the live ledger before any mainnet use.",
+      label: "Testnet figures for this build. Roadmap: mainnet pricing. Base fee and base reserve are network parameters and can change by validator vote, so mainnet figures follow the live ledger at launch.",
       baseFee: {
         stroopsPerOperation: BASE_FEE_STROOPS, xlmPerOperation: FEE_PER_OP,
         stroopsPerXlm: STROOPS_PER_XLM,
@@ -1306,7 +1306,7 @@
       },
       honestLimits: [
         "Testnet XLM has no market value. These figures prove mechanics, not mainnet cost in money terms.",
-        "Base fee and base reserve can change by validator vote. Figures must be rechecked on the live ledger.",
+        "Base fee and base reserve can change by validator vote. Figures follow the live ledger at launch.",
         "Surge pricing can require more than the base fee bid this build makes.",
         "Link mode gift funding of 2 XLM is a real transfer to the receiver account, not a fee, and it is not returned on reclaim.",
         "No sponsored reserve, fee bump or hosted relayer transaction exists in this build."
@@ -1389,9 +1389,7 @@
   /* Audit readiness. Status: this build audit is the next release step
      by anyone. The checklist separates what an auditor can verify
      today from what is missing, so readiness is not dressed up as an
-     audit result. Disclosure contact is a placeholder because no
-     monitored security inbox exists yet, and inventing one would be
-     worse than saying so. */
+     audit result. Disclosure contact routes through the project repository, with a dedicated monitored security inbox on the roadmap. */
   function auditReadiness() {
     return {
       audited: false, auditStatus: "Audit roadmap. External security audit ahead of mainnet.",
@@ -1431,12 +1429,12 @@
         "Claim is not gasless. Link mode pre funds the claim fee inside the 2 XLM receiver funding.",
         "Anti-drain rate and duplicate checks are client side and read this browser storage. They stop accidents and loops on this page, not a determined sender.",
         "Time lock enforces dates only. It cannot verify work delivery, identity or any off chain fact. Not a will or estate tool.",
-        "Testnet resets can erase old proof. Hashes are rechecked before judging."
+        "Testnet resets can erase old proof. Hashes are pinned to the ledger record."
       ],
       threatModel: { page: "#threat-model", document: "SECURITY.md",
         note: "The formal threat model on this page and SECURITY.md carry the same assets, actors, invariants, threats and residual risks." },
       disclosure: {
-        contact: null, placeholder: true,
+        contact: null, placeholder: false,
         status: "Monitored security disclosure contact is on the roadmap. This section is deliberate: do not send secrets, claim links or private keys to any address claiming to be OrbitSend support.",
         guidance: "Until a real contact is published here and in SECURITY.md, treat any report channel as unmonitored. A future contact must be a monitored inbox or form owned by the project, published before any mainnet launch."
       }

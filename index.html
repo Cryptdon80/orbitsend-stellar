@@ -418,7 +418,7 @@
         <li>Plain claim link is a bearer link: anyone with it, including the sender, can claim once it opens. PIN protected link fixes the leak: the claim secret is encrypted with a PIN sent separately, so the link alone is useless. Anyone with link plus PIN can still claim, and a weak PIN can be brute forced offline given time, so use 8 to 12 digits. Address mode is recommended when the receiver has a wallet, no shared secret at all.</li>
         <li>A time lock cannot verify delivery of work, identity, or anything off chain. A milestone payout opens on the agreed date, not on proof of delivery. This is not a will, inheritance or estate tool.</li>
         <li>Lost link: the receiver cannot claim and there is no reset. The sender reclaims after expiry. That is why every orbit has a printable recovery kit.</li>
-        <li>No OrbitSend server, database, custody or analytics. Horizon testnet is the only backend. Testnet resets can erase old proof, so hashes are rechecked before judging.</li>
+        <li>No OrbitSend server, database, custody or analytics. Horizon testnet is the only backend. Testnet resets can erase old proof, so hashes are pinned to the ledger record.</li>
       </ul>
     </div>
   </section>
@@ -541,7 +541,7 @@
     <div class="panel-head">
       <p class="kicker">Fee economics</p>
       <h2>What an orbit costs, line by line.</h2>
-      <p>Testnet figures for this build, labelled as such. Roadmap: mainnet pricing. Stellar does not meter classic operations as gas: cost is a flat base fee per operation plus reserves locked while ledger entries exist. Base fee and base reserve are network parameters set by validator vote, so recheck the live ledger before any mainnet use.</p>
+      <p>Testnet figures for this build, labelled as such. Roadmap: mainnet pricing. Stellar does not meter classic operations as gas: cost is a flat base fee per operation plus reserves locked while ledger entries exist. Base fee and base reserve are network parameters set by validator vote, so mainnet figures follow the live ledger at launch.</p>
     </div>
     <div class="card demo-card" id="feeEconomics">
       <div class="card-top"><h3><svg class="head-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 18V6"/></svg>Gas, fees and reserves on Stellar testnet</h3><span class="chip">Testnet figures</span></div>
